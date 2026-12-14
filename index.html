@@ -3,33 +3,69 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="app-version" content="ly0.1">
+<meta name="app-version" content="ly0.2">
+<meta name="theme-color" content="#060b1e">
 <title>リコリコ（仮）</title>
+<link rel="icon" href="ly_btn.webp">
 <style>
-  :root { --bg:#0b0a1a; --panel:#15122b; --line:#3b2f6b; --ink:#f4f1ff; --mute:#a59fc9; --pink:#ff4fa3; --cyan:#33e1ff; --gold:#ffd54a; }
+  :root {
+    --bg:#050918; --navy0:#070d24; --navy1:#0d1838; --navy2:#16275a; --line:#2b3d80; --line2:#4a62b8;
+    --ink:#f5f7ff; --mute:#97a3cf; --red:#e8203a; --red2:#ff4d63; --blue:#3c8cff; --gold:#ffd54a;
+  }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html,body { margin:0; background:var(--bg); color:var(--ink); font-family:"Hiragino Sans","Noto Sans JP",system-ui,sans-serif; }
-  body { padding:env(safe-area-inset-top) max(10px,env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left)); }
+  body { padding:env(safe-area-inset-top) max(8px,env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
+         background:radial-gradient(ellipse at 50% -10%,#1a2a66 0%,#070d24 45%,#050918 100%) fixed; }
   .wrap { max-width:520px; margin:0 auto; }
-  header { display:flex; align-items:center; justify-content:space-between; padding:10px 2px 8px; }
-  header h1 { margin:0; font-size:17px; font-weight:900; letter-spacing:.02em; background:linear-gradient(90deg,var(--pink),var(--cyan)); -webkit-background-clip:text; background-clip:text; color:transparent; }
-  header small { color:var(--mute); font-size:11px; margin-left:6px; }
-  .pill { font-size:11px; font-weight:900; padding:4px 10px; border-radius:999px; border:1px solid var(--line); background:#1d1838; color:var(--ink); }
+  .num { font-variant-numeric:tabular-nums; }
+  .pos { color:#3ee69a; } .neg { color:#ff6b8a; }
+  button { font:inherit; cursor:pointer; }
 
-  /* 液晶 */
-  #lcd { position:relative; aspect-ratio:4/3.1; border-radius:18px; overflow:hidden; border:3px solid #5b4aa0;
-         background:radial-gradient(ellipse at 50% 35%,#25306b 0%,#121233 55%,#07061a 100%); box-shadow:0 0 0 2px #0e0b22, 0 10px 30px rgba(0,0,0,.6); container-type:size; }
-  #lcd.rush { background:radial-gradient(ellipse at 50% 35%,#5a1b4f 0%,#24113a 55%,#0b0618 100%); border-color:#ff4fa3; }
-  #lcd.modeHint { transition:box-shadow .3s; }
-  .hud { position:absolute; top:3%; left:4%; right:4%; display:flex; justify-content:space-between; align-items:flex-start; z-index:5; pointer-events:none; }
-  .hud .tag { font-size:4.2cqw; font-weight:900; padding:.4em .8em; border-radius:999px; background:rgba(0,0,0,.45); border:1px solid rgba(255,255,255,.25); }
+  /* ===== 筐体 ===== */
+  .cab { position:relative; margin-top:8px; border-radius:26px; padding:10px 12px 12px;
+         background:linear-gradient(180deg,#1b2a5e 0%,#0e1840 40%,#0a1232 100%);
+         border:2px solid #3a51a6; box-shadow:inset 0 0 0 2px #060b20, inset 0 2px 0 3px rgba(255,255,255,.06), 0 16px 40px rgba(0,0,0,.65); }
+  .cab::before { content:""; position:absolute; inset:5px; border-radius:21px; border:1px solid rgba(255,255,255,.08); pointer-events:none; }
+  /* 左右のLED（モード示唆のランプと連動） */
+  .led { position:absolute; top:64px; bottom:150px; width:5px; border-radius:6px; opacity:.5;
+         background:linear-gradient(180deg,#ffffff,#e8203a,#ffffff,#3c8cff,#ffffff); background-size:100% 400%; animation:ledRun 4s linear infinite; }
+  .led.l { left:3px; } .led.r { right:3px; animation-direction:reverse; }
+  @keyframes ledRun { to { background-position:0 400%; } }
+  .cab.rush .led { opacity:.95; animation-duration:1.1s; background:linear-gradient(180deg,#ff2a44,#fff,#ff2a44,#ff8a9a,#ff2a44); background-size:100% 400%; }
+  .cab.lp-blue .led { background:#3c8cff; box-shadow:0 0 12px 2px #3c8cff; opacity:1; animation:none; }
+  .cab.lp-green .led { background:#2fe06a; box-shadow:0 0 12px 2px #2fe06a; opacity:1; animation:none; }
+  .cab.lp-red .led { background:#ff3355; box-shadow:0 0 14px 3px #ff3355; opacity:1; animation:none; }
+  .cab.lp-rb .led { background:linear-gradient(180deg,#ff4f6e,#ffd54a,#59ff8a,#33e1ff,#b46bff,#ff4f6e); background-size:100% 300%; animation:ledRun .5s linear infinite; opacity:1; box-shadow:0 0 14px 3px rgba(255,255,255,.5); }
+
+  .top { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:2px 8px 8px; }
+  .logo { line-height:1; }
+  .logo b { display:block; font-size:25px; font-weight:900; letter-spacing:.04em; font-style:italic;
+            background:linear-gradient(180deg,#ffffff 0%,#ffd9de 45%,#ff4d63 75%,#c8102e 100%); -webkit-background-clip:text; background-clip:text; color:transparent;
+            filter:drop-shadow(0 2px 0 #3a0610); }
+  .logo small { display:block; margin-top:3px; font-size:10px; font-weight:900; letter-spacing:.3em; color:#b9c6ff; }
+  .topR { display:flex; flex-direction:column; align-items:flex-end; gap:4px; }
+  .pill { font-size:10px; font-weight:900; padding:3px 9px; border-radius:999px; border:1px solid var(--line2); background:#0b1534; color:#cdd6ff; white-space:nowrap; }
+  .pill.test { border-color:#41d39b; color:#8ff5c8; background:#06291e; display:none; }
+  body.testing .pill.test { display:inline-block; }
+
+  /* ===== 液晶 ===== */
+  #lcdFrame { position:relative; border-radius:16px; padding:4px; background:linear-gradient(180deg,#d8deef,#7a86ad 30%,#39466f 70%,#c9d0e6); box-shadow:0 6px 18px rgba(0,0,0,.6); }
+  #lcd { position:relative; aspect-ratio:4/3.1; border-radius:12px; overflow:hidden; container-type:size;
+         background:radial-gradient(ellipse at 50% 35%,#21357a 0%,#101a45 55%,#050a20 100%); }
+  #lcd.rush { background:radial-gradient(ellipse at 50% 35%,#6e1428 0%,#2a0a1f 55%,#0b0410 100%); }
+  #stage { position:absolute; inset:0; width:100%; height:100%; z-index:1; pointer-events:none; }
+  #lcd::after { content:""; position:absolute; inset:0; z-index:2; pointer-events:none; background:linear-gradient(180deg,rgba(255,255,255,.07),transparent 30%,transparent 75%,rgba(0,0,0,.35)); }
+  .hud { position:absolute; top:3%; left:3.5%; right:3.5%; display:flex; justify-content:space-between; align-items:flex-start; z-index:5; pointer-events:none; }
+  .hud .tag { font-size:4.1cqw; font-weight:900; padding:.35em .8em; border-radius:999px; background:rgba(3,6,20,.55); border:1px solid rgba(255,255,255,.22); }
+  .hud .tag .num { color:#fff; }
   .hud .st { text-align:right; font-weight:900; }
-  .hud .st b { display:block; font-size:9cqw; line-height:1; color:var(--gold); text-shadow:0 0 10px rgba(255,213,74,.6); font-variant-numeric:tabular-nums; }
-  .hud .st span { font-size:3.4cqw; color:#ffe8a3; }
-  #total { position:absolute; top:22%; left:0; right:0; text-align:center; z-index:5; pointer-events:none; display:none; }
-  #total small { display:block; font-size:4cqw; font-weight:900; color:#ffd2ea; letter-spacing:.1em; }
-  #total b { font-size:11cqw; font-weight:900; font-variant-numeric:tabular-nums; background:linear-gradient(180deg,#fff7c2,#ffb83a 60%,#e86a0e); -webkit-background-clip:text; background-clip:text; color:transparent; filter:drop-shadow(0 2px 0 #5a1600); }
-  #reels { position:absolute; left:3%; right:3%; bottom:8%; height:56%; display:flex; justify-content:center; align-items:flex-end; gap:1%; z-index:3; }
+  .hud .st b { display:block; font-size:9cqw; line-height:1; color:var(--gold); text-shadow:0 0 10px rgba(255,213,74,.55); }
+  .hud .st span { font-size:3.3cqw; color:#ffe8a3; }
+  .hud .st i { display:block; margin-top:.3em; font-style:normal; font-size:3.4cqw; color:#ffd0d8; }
+  #total { position:absolute; top:21%; left:0; right:0; text-align:center; z-index:5; pointer-events:none; display:none; }
+  #total small { display:block; font-size:3.8cqw; font-weight:900; color:#ffd2da; letter-spacing:.18em; }
+  #total b { font-size:11cqw; font-weight:900; background:linear-gradient(180deg,#fff7c2,#ffb83a 60%,#e86a0e); -webkit-background-clip:text; background-clip:text; color:transparent; filter:drop-shadow(0 2px 0 #5a1600); }
+  #reels { position:absolute; left:3%; right:3%; bottom:7%; height:56%; display:flex; justify-content:center; align-items:flex-end; gap:1%; z-index:3; }
   .reel { width:31%; height:100%; display:flex; align-items:flex-end; justify-content:center; position:relative; }
   .reel img { max-width:100%; max-height:100%; object-fit:contain; filter:drop-shadow(0 4px 6px rgba(0,0,0,.6)); transition:transform .12s; }
   .reel.spin img { animation:spinBlur .12s linear infinite; opacity:.75; }
@@ -37,120 +73,304 @@
   @keyframes spinBlur { 0%{transform:translateY(-6%);filter:blur(2px) brightness(1.2)} 100%{transform:translateY(6%);filter:blur(2px) brightness(1.2)} }
   .reel.win img { animation:winPop .5s ease-out; }
   @keyframes winPop { 0%{transform:scale(1.25)} 100%{transform:scale(1)} }
-  #reachTxt { position:absolute; left:0; right:0; top:40%; text-align:center; font-size:9cqw; font-weight:900; z-index:6; color:#fff; text-shadow:0 0 12px var(--pink),0 0 2px #000; display:none; letter-spacing:.06em; }
-  #banner { position:absolute; inset:0; display:none; align-items:center; justify-content:center; flex-direction:column; z-index:8; background:rgba(5,3,15,.55); text-align:center; padding:0 6%; }
-  #banner .t1 { font-size:5cqw; font-weight:900; color:#ffd2ea; letter-spacing:.12em; }
+  #reachTxt { position:absolute; left:0; right:0; top:40%; text-align:center; font-size:9cqw; font-weight:900; z-index:6; display:none; letter-spacing:.1em;
+              background:linear-gradient(180deg,#fff,#ffd0d6 50%,#ff4d63); -webkit-background-clip:text; background-clip:text; color:transparent; filter:drop-shadow(0 2px 0 #450a14); }
+  #banner { position:absolute; inset:0; display:none; align-items:center; justify-content:center; flex-direction:column; z-index:8; background:rgba(4,6,18,.8); text-align:center; padding:0 6%; }
+  #banner .t1 { font-size:4.8cqw; font-weight:900; color:#ffd2da; letter-spacing:.12em; }
   #banner .t2 { font-size:10cqw; font-weight:900; line-height:1.1; margin:.15em 0; background:linear-gradient(180deg,#fff,#ffd54a 55%,#ff8a00); -webkit-background-clip:text; background-clip:text; color:transparent; filter:drop-shadow(0 3px 0 #4a1400); }
   #banner .t2.rb { background:linear-gradient(90deg,#ff4f6e,#ffd54a,#59ff8a,#33e1ff,#b46bff,#ff4f6e); background-size:200% 100%; -webkit-background-clip:text; background-clip:text; animation:rb 1.2s linear infinite; }
   #banner .t2.blue { background:linear-gradient(180deg,#e9fbff,#33e1ff 60%,#1a6bff); -webkit-background-clip:text; background-clip:text; }
-  #banner .t3 { font-size:4.4cqw; font-weight:900; color:#fff; }
+  #banner .t2.red { background:linear-gradient(180deg,#fff,#ffb3be 45%,#e8203a); -webkit-background-clip:text; background-clip:text; }
+  #banner .t3 { font-size:4.3cqw; font-weight:900; color:#fff; }
   @keyframes rb { to { background-position:200% 0; } }
   #flash { position:absolute; inset:0; background:#fff; opacity:0; pointer-events:none; z-index:9; }
 
-  /* ボタン（ランプ） */
-  .deck { display:grid; grid-template-columns:96px 1fr; gap:10px; align-items:center; margin-top:10px; }
-  #btnWrap { position:relative; width:96px; height:96px; border-radius:50%; cursor:pointer; }
+  /* 液晶の下の固定枠（今日の数字） */
+  .status { margin-top:8px; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px; }
+  .status div { background:rgba(3,7,24,.7); border:1px solid var(--line); border-radius:10px; padding:5px 6px; text-align:center; }
+  .status i { display:block; font-style:normal; font-size:9.5px; color:var(--mute); white-space:nowrap; }
+  .status b { display:block; font-size:13px; font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+  /* ===== 操作盤 ===== */
+  .deck { display:grid; grid-template-columns:100px 1fr; gap:10px; align-items:center; margin-top:10px; }
+  #btnWrap { position:relative; width:100px; height:100px; border-radius:50%; cursor:pointer; touch-action:manipulation; }
   #btnWrap img { width:100%; height:100%; display:block; position:relative; z-index:2; transition:transform .08s; }
   #btnWrap:active img { transform:scale(.94); }
   #halo { position:absolute; inset:6%; border-radius:50%; z-index:1; opacity:0; transition:opacity .25s, box-shadow .25s; }
   #btnWrap.push img { animation:pushPulse .6s ease-in-out infinite; }
   @keyframes pushPulse { 50% { transform:scale(1.08); filter:brightness(1.3); } }
-  .ctrls { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-  .ctrls button { font:inherit; font-weight:900; font-size:14px; padding:12px 6px; border-radius:14px; border:2px solid var(--line); background:#1d1838; color:var(--ink); }
-  .ctrls button.on { background:linear-gradient(90deg,#c0185f,#ff4fa3); border-color:#ffd2ea; }
-  .ctrls button.go { background:linear-gradient(90deg,#1764d8,#33b5ff); border-color:#bfeaff; }
+  .ctrls { display:grid; grid-template-columns:1fr 1fr; gap:7px; }
+  .ctrls button { font-weight:900; font-size:13.5px; padding:11px 6px; border-radius:14px; border:2px solid var(--line); background:linear-gradient(180deg,#14214d,#0b1434); color:var(--ink); }
+  .ctrls button.on { background:linear-gradient(180deg,#ff4d63,#b8102b); border-color:#ffd0d6; }
   .ctrls button:disabled { opacity:.45; }
+  #bHandle { grid-column:1 / -1; padding:13px 6px; font-size:15px; border-color:#9fc0ff; background:linear-gradient(180deg,#3c8cff,#1a4fc2); touch-action:none; user-select:none; -webkit-user-select:none; }
+  #bHandle small { display:block; font-size:10px; font-weight:700; color:#d8e6ff; margin-top:1px; }
+  #bHandle.active { background:linear-gradient(180deg,#ff4d63,#c8102e); border-color:#ffd0d6; transform:scale(.98); }
 
-  /* データ */
-  .stats { margin-top:12px; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
-  .cell { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:7px 8px; }
-  .cell i { display:block; font-style:normal; font-size:10px; color:var(--mute); }
-  .cell b { font-size:14px; font-variant-numeric:tabular-nums; }
-  .pos { color:#3ee69a; } .neg { color:#ff6b8a; }
-  .row2 { margin-top:8px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; font-size:12px; color:var(--mute); }
-  .row2 select { font:inherit; background:#1d1838; color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:4px 6px; }
-  #log { margin-top:10px; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:8px 10px; font-size:12px; max-height:180px; overflow:auto; }
-  #log div { padding:3px 0; border-bottom:1px solid #241e45; display:flex; justify-content:space-between; gap:8px; }
-  #log div:last-child { border-bottom:0; }
-  .note { font-size:11px; color:var(--mute); margin-top:10px; line-height:1.6; }
+  /* ===== 差玉グラフ・メニュー ===== */
+  .card { margin-top:10px; border-radius:16px; background:rgba(9,16,44,.9); border:1px solid var(--line); padding:9px 10px; }
+  .cardHead { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:11px; font-weight:900; color:#b9c6ff; }
+  #slumpBox { position:relative; height:112px; margin-top:6px; border-radius:10px; background:rgba(0,0,0,.45); border:1px solid #1e2c5e; overflow:hidden; }
+  #slump { width:100%; height:100%; display:block; }
+  .cardFoot { display:flex; justify-content:space-between; margin-top:4px; font-size:10px; color:var(--mute); }
+  .menu { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
+  .menu button { padding:12px; border-radius:14px; font-weight:900; font-size:14px; color:#fff; border:2px solid var(--line2); background:linear-gradient(180deg,#1a2a60,#0c1538); }
+  .note { font-size:10.5px; color:var(--mute); margin:12px 4px 0; line-height:1.6; }
+
+  /* ===== モーダル ===== */
+  .modal { position:fixed; inset:0; z-index:60; display:none; align-items:flex-end; justify-content:center; background:rgba(2,4,14,.72); padding:10px; }
+  .modal.open { display:flex; }
+  @media (min-width:560px) { .modal { align-items:center; } }
+  .sheet { width:min(500px,100%); max-height:88vh; overflow:auto; border-radius:20px; padding:14px 12px 16px; background:linear-gradient(180deg,#121f4c,#0a1232); border:2px solid var(--line2); box-shadow:0 10px 40px rgba(0,0,0,.7); }
+  .sheetHead { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+  .sheetHead h3 { margin:0; font-size:16px; font-weight:900; }
+  .x { width:34px; height:34px; border-radius:50%; border:1px solid var(--line2); background:#0b1534; color:#fff; font-weight:900; }
+  .tabs { display:flex; gap:5px; margin-bottom:10px; }
+  .tabs button { flex:1; padding:8px 4px; border-radius:12px; font-size:12px; font-weight:900; color:#b9c6ff; border:1px solid var(--line); background:#0b1534; }
+  .tabs button.on { color:#fff; border-color:#ffd0d6; background:linear-gradient(180deg,#ff4d63,#b8102b); }
+  .seg { display:flex; gap:5px; margin-bottom:8px; }
+  .seg button { flex:1; padding:6px; border-radius:10px; font-size:11.5px; font-weight:900; color:#b9c6ff; border:1px solid var(--line); background:#0b1534; }
+  .seg button.on { color:#fff; background:#1d3a8f; border-color:#9fc0ff; }
+  .grid3 { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+  .cell { background:rgba(3,7,24,.7); border:1px solid var(--line); border-radius:11px; padding:6px 8px; }
+  .cell i { display:block; font-style:normal; font-size:9.5px; color:var(--mute); }
+  .cell b { font-size:13.5px; font-weight:900; }
+  .list { margin-top:8px; border-radius:12px; border:1px solid var(--line); background:rgba(3,7,24,.6); font-size:12px; }
+  .list > div { display:flex; justify-content:space-between; gap:8px; padding:6px 9px; border-bottom:1px solid #18255a; }
+  .list > div:last-child { border-bottom:0; }
+  .list .sub { color:var(--mute); font-size:10.5px; white-space:nowrap; }
+  .h4 { margin:12px 2px 4px; font-size:11.5px; font-weight:900; color:#b9c6ff; }
+  .empty { color:var(--mute); padding:10px; text-align:center; }
+  .ttlRow { display:flex; align-items:center; gap:10px; padding:9px 10px; border-bottom:1px solid #18255a; }
+  .ttlRow:last-child { border-bottom:0; }
+  .ttlRow .badge { flex:0 0 auto; min-width:64px; text-align:center; padding:5px 8px; border-radius:999px; font-weight:900; font-size:12px; color:#1a0d2a; background:linear-gradient(90deg,#ffd54a,#fff1b0); }
+  .ttlRow.lock .badge { color:#6c78a8; background:#141f47; border:1px dashed #33447e; }
+  .ttlRow .cond { font-size:11px; color:var(--mute); }
+  .set { border-radius:14px; border:1px solid var(--line); background:rgba(3,7,24,.55); padding:10px; margin-bottom:10px; }
+  .set h4 { margin:0 0 8px; font-size:12px; font-weight:900; color:#cdd6ff; }
+  .row { display:flex; align-items:center; gap:8px; margin:6px 0; font-size:12px; }
+  .row label { flex:0 0 60px; color:#cdd6ff; font-weight:700; }
+  .row input[type=range] { flex:1; accent-color:#ff4d63; }
+  .row .v { flex:0 0 46px; text-align:right; font-weight:900; color:var(--gold); }
+  .btn { padding:9px 10px; border-radius:12px; font-weight:900; font-size:12px; color:#fff; border:1px solid var(--line2); background:#13225a; }
+  .btn.red { background:#5a0d1c; border-color:#ff6b8a; }
+  .btn.green { background:#0a3a2a; border-color:#41d39b; color:#c6ffe6; }
+  .btns { display:flex; flex-wrap:wrap; gap:6px; }
+  .btns .btn { flex:1 1 auto; }
+  select { font:inherit; font-size:12px; background:#0b1534; color:var(--ink); border:1px solid var(--line2); border-radius:8px; padding:5px 6px; }
+  .small { font-size:10.5px; color:var(--mute); line-height:1.6; margin:6px 0 0; }
+  #testBox { display:none; } body.testing #testBox { display:block; }
 
   /* リザルト */
-  #result { position:fixed; inset:0; z-index:50; display:none; align-items:center; justify-content:center; background:rgba(4,2,12,.8); padding:16px; }
-  #result .card { width:min(420px,100%); border-radius:20px; padding:18px 16px; text-align:center; border:2px solid #ff8acb;
-                  background:radial-gradient(ellipse at 50% 0%,#5a1b4f,#1a0f33 70%); box-shadow:0 10px 40px rgba(0,0,0,.7); }
-  #result h2 { margin:0; font-size:22px; font-weight:900; letter-spacing:.08em; background:linear-gradient(90deg,#ffd2ea,#fff,#bff3ff); -webkit-background-clip:text; background-clip:text; color:transparent; }
-  #result .big { font-size:44px; font-weight:900; font-variant-numeric:tabular-nums; margin:6px 0 2px; background:linear-gradient(180deg,#fff7c2,#ffb83a 60%,#e86a0e); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  #result { position:fixed; inset:0; z-index:70; display:none; align-items:center; justify-content:center; background:rgba(3,2,10,.82); padding:16px; }
+  #result .card2 { width:min(420px,100%); border-radius:20px; padding:18px 16px; text-align:center; border:2px solid #ff8a9a;
+                   background:radial-gradient(ellipse at 50% 0%,#6e1428,#1a0f33 70%); box-shadow:0 10px 40px rgba(0,0,0,.7); }
+  #result h2 { margin:0; font-size:22px; font-weight:900; letter-spacing:.12em; background:linear-gradient(90deg,#ffd2da,#fff,#c9dcff); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  #result .big { font-size:44px; font-weight:900; margin:6px 0 2px; background:linear-gradient(180deg,#fff7c2,#ffb83a 60%,#e86a0e); -webkit-background-clip:text; background-clip:text; color:transparent; }
   #result .ttl { display:inline-block; margin:6px 0 10px; padding:6px 14px; border-radius:999px; font-weight:900; font-size:14px; color:#1a0d2a; background:linear-gradient(90deg,#ffd54a,#fff1b0); }
-  #result .grid { display:grid; grid-template-columns:1fr 1fr; gap:6px; text-align:left; }
-  #result button { margin-top:12px; width:100%; font:inherit; font-weight:900; font-size:15px; padding:12px; border-radius:14px; border:0; color:#fff; background:linear-gradient(90deg,#c0185f,#ff4fa3); }
+  #rsBest { display:none; margin:0 0 8px; font-size:13px; font-weight:900; color:#ffe27a; letter-spacing:.06em; }
+  #result .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:6px; text-align:left; }
+  #rsClose { margin-top:12px; width:100%; font-weight:900; font-size:15px; padding:12px; border-radius:14px; border:0; color:#fff; background:linear-gradient(90deg,#c8102e,#ff4d63); }
+
+  /* お知らせ */
+  #toast { position:fixed; left:50%; bottom:calc(18px + env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:90; max-width:92vw; padding:10px 16px; border-radius:14px; font-size:13px; font-weight:900;
+           background:#0b1534; border:1px solid #9fc0ff; color:#fff; box-shadow:0 8px 30px rgba(0,0,0,.6); display:none; text-align:center; }
+  #newVer { position:fixed; left:0; right:0; top:0; z-index:95; display:none; padding:calc(8px + env(safe-area-inset-top)) 12px 8px; text-align:center; font-size:12.5px; font-weight:900;
+            background:linear-gradient(90deg,#c8102e,#1a4fc2); color:#fff; cursor:pointer; }
 </style>
+<script>
+// ★全部の音に共通のイコライザー（ロー・ミッド・ハイ）。どの音もスピーカーへ出る直前にここを通す（リゼロv17.03と同じ作り）
+(() => {
+  const KEY = 'lycoreco_eq_v1', g = { low: 0, mid: 0, high: 0 };
+  try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); ['low', 'mid', 'high'].forEach(k => { if (Number.isFinite(+o[k])) g[k] = Math.max(-12, Math.min(12, +o[k])); }); } catch (e) {}
+  if (typeof AudioNode === 'undefined') { window.AudioEQ = { get: () => Object.assign({}, g), set() {} }; return; }
+  const chains = new Map(), orig = AudioNode.prototype.connect;
+  const apply = (c) => { try { c.lo.gain.value = g.low; c.mi.gain.value = g.mid; c.hi.gain.value = g.high; } catch (e) {} };
+  function chainOf(ctx) {
+    let c = chains.get(ctx); if (c) return c;
+    const lo = ctx.createBiquadFilter(); lo.type = 'lowshelf'; lo.frequency.value = 200;
+    const mi = ctx.createBiquadFilter(); mi.type = 'peaking'; mi.frequency.value = 1000; mi.Q.value = 0.8;
+    const hi = ctx.createBiquadFilter(); hi.type = 'highshelf'; hi.frequency.value = 4000;
+    orig.call(lo, mi); orig.call(mi, hi); orig.call(hi, ctx.destination);
+    c = { lo, mi, hi }; chains.set(ctx, c); apply(c); return c;
+  }
+  AudioNode.prototype.connect = function (dest, ...rest) {
+    try { if (dest && typeof AudioDestinationNode !== 'undefined' && dest instanceof AudioDestinationNode && this.context && dest === this.context.destination) return orig.call(this, chainOf(this.context).lo, ...rest); } catch (e) {}
+    return orig.call(this, dest, ...rest);
+  };
+  window.AudioEQ = {
+    get: () => Object.assign({}, g),
+    set(k, v) { if (!(k in g)) return; g[k] = Math.max(-12, Math.min(12, +v || 0)); chains.forEach(apply); try { localStorage.setItem(KEY, JSON.stringify(g)); } catch (e) {} }
+  };
+})();
+</script>
 </head>
 <body>
+<div id="newVer">📢 新しいバージョンがあります（タップで更新）</div>
 <div class="wrap">
-  <header>
-    <h1>リコリス・リコイル<small>仮版 ly0.1</small></h1>
-    <span class="pill" id="modeTag">通常時</span>
-  </header>
 
-  <div id="lcd">
-    <div class="hud">
-      <span class="tag" id="hudLeft">通常時</span>
-      <div class="st" id="hudSt" style="display:none"><b id="stNum">132</b><span>ST残り</span></div>
+  <div class="cab" id="cab">
+    <div class="led l"></div><div class="led r"></div>
+    <div class="top">
+      <div class="logo"><b>LycoReco</b><small>リコリス・リコイル</small></div>
+      <div class="topR"><span class="pill" id="verPill">仮版 ly0.2</span><span class="pill test">🧪 テスト中（記録しない）</span></div>
     </div>
-    <div id="total"><small>TOTAL</small><b id="totalNum">0</b></div>
-    <div id="reels">
-      <div class="reel" id="r0"><img alt=""></div>
-      <div class="reel mid" id="r1"><img alt=""></div>
-      <div class="reel" id="r2"><img alt=""></div>
+
+    <div id="lcdFrame">
+      <div id="lcd">
+        <canvas id="stage"></canvas>
+        <div class="hud">
+          <span class="tag" id="hudLeft"><span class="num" id="hudSpin">0</span> 回転</span>
+          <div class="st" id="hudSt" style="display:none"><b class="num" id="stNum">132</b><span>ST残り</span><i id="hudBonus">BONUS 1</i></div>
+        </div>
+        <div id="total"><small>TOTAL</small><b class="num" id="totalNum">0</b></div>
+        <div id="reels">
+          <div class="reel" id="r0"><img alt=""></div>
+          <div class="reel mid" id="r1"><img alt=""></div>
+          <div class="reel" id="r2"><img alt=""></div>
+        </div>
+        <div id="reachTxt">リーチ</div>
+        <div id="banner"><div class="t1"></div><div class="t2"></div><div class="t3"></div></div>
+        <div id="flash"></div>
+      </div>
     </div>
-    <div id="reachTxt">リーチ</div>
-    <div id="banner"><div class="t1"></div><div class="t2"></div><div class="t3"></div></div>
-    <div id="flash"></div>
+
+    <div class="status">
+      <div><i>持ち玉</i><b class="num" id="stBalls">0</b></div>
+      <div><i>今日の投資</i><b class="num" id="stInv">0円</b></div>
+      <div><i>今日の収支</i><b class="num" id="stBal">0円</b></div>
+      <div><i>今日の回転</i><b class="num" id="stSpins">0</b></div>
+    </div>
+
+    <div class="deck">
+      <div id="btnWrap" title="ボタン"><div id="halo"></div><img src="ly_btn.webp" alt="ボタン"></div>
+      <div class="ctrls">
+        <button id="bHandle"><span id="bHandleTxt">1回転</span><small>長押しで連続</small></button>
+        <button id="bAuto">当たりオート</button>
+        <button id="bRush">RUSHオート</button>
+        <button id="bSkip" style="grid-column:1 / -1">スキップ：OFF</button>
+      </div>
+    </div>
   </div>
 
-  <div class="deck">
-    <div id="btnWrap" title="ボタン"><div id="halo"></div><img src="ly_btn.webp" alt="ボタン"></div>
-    <div class="ctrls">
-      <button id="bSpin" class="go">1回転</button>
-      <button id="bAuto">当たりオート</button>
-      <button id="bSkip">スキップ：OFF</button>
-      <button id="bRush">RUSHオート</button>
-    </div>
+  <div class="card">
+    <div class="cardHead"><span>📈 今日の差玉グラフ　<span class="num" id="slDiff" style="color:#fff">0発</span></span><span class="num" id="slTop">最大 0個</span></div>
+    <div id="slumpBox"><canvas id="slump"></canvas></div>
+    <div class="cardFoot"><span>0発スタート（日本時間の0時で切り替わり）</span><span class="num" id="slPeak">最高 0 / 最低 0</span></div>
   </div>
 
-  <div class="stats">
-    <div class="cell"><i>総回転</i><b id="sSpins">0</b></div>
-    <div class="cell"><i>初当たり</i><b id="sHits">0</b></div>
-    <div class="cell"><i>RUSH</i><b id="sRush">0</b></div>
-    <div class="cell"><i>収支（等価）</i><b id="sBal">0円</b></div>
-    <div class="cell"><i>投資</i><b id="sInv">0円</b></div>
-    <div class="cell"><i>最高TOTAL</i><b id="sBest">0</b></div>
-    <div class="cell"><i>モードB到達</i><b id="sModeB">0</b></div>
-    <div class="cell"><i>UD最大</i><b id="sUd">0</b></div>
-    <div class="cell"><i>現在ハマり</i><b id="sCur">0</b></div>
+  <div class="menu">
+    <button id="bData">📊 データ</button>
+    <button id="bSet">⚙️ 設定</button>
   </div>
-  <div class="row2">
-    回転率 <select id="rotSel"></select> 回/1k（ボーダー約15.2）
-    <button class="pill" id="bReset" style="margin-left:auto">データを消す</button>
-  </div>
-  <div id="log"></div>
-  <p class="note">仮版です。演出は最低限で、ゲーム性（モードA・B、ULTIMATE DRIVE、RUSHチャレンジ、チンアナゴ）を試すための台です。
-    ボタンのランプはモードの示唆（青＜緑＜赤＜虹）。数値は解析サイトの値をもとにしていて、通常時の細かい振り分けは仮です。</p>
+  <p class="note">仮版です。ボタンのランプと左右のLEDはモードの示唆（青＜緑＜赤＜虹）。数値は解析サイトの値をもとにしていて、通常時の細かい振り分けは仮です。PC：Space 単押しで1回転／長押しで連続回転。</p>
 </div>
 
-<div id="result"><div class="card">
+<!-- データ -->
+<div class="modal" id="mData"><div class="sheet">
+  <div class="sheetHead"><h3>📊 データ</h3><button class="x" data-close>✕</button></div>
+  <div class="tabs" id="dataTabs">
+    <button data-tab="recent" class="on">⏱ 直近</button>
+    <button data-tab="my">💰 マイデータ</button>
+    <button data-tab="ttl">🎖 称号</button>
+  </div>
+  <div id="dataBody"></div>
+</div></div>
+
+<!-- 設定 -->
+<div class="modal" id="mSet"><div class="sheet">
+  <div class="sheetHead"><h3>⚙️ 設定</h3><button class="x" data-close>✕</button></div>
+
+  <div class="set">
+    <h4>🔊 音</h4>
+    <div class="btns"><button class="btn" id="bMute">🔊 全音：ON</button></div>
+    <div class="row"><label>音量</label><input type="range" id="slVol" min="0" max="100" step="5"><span class="v" id="vVol">80%</span></div>
+    <div class="small" style="margin-top:8px">🎚 イコライザー（全部の音に共通）</div>
+    <div class="row"><label>ロー</label><input type="range" id="eqLow" min="-12" max="12" step="1"><span class="v" id="vEqLow">0dB</span></div>
+    <div class="row"><label>ミッド</label><input type="range" id="eqMid" min="-12" max="12" step="1"><span class="v" id="vEqMid">0dB</span></div>
+    <div class="row"><label>ハイ</label><input type="range" id="eqHigh" min="-12" max="12" step="1"><span class="v" id="vEqHigh">0dB</span></div>
+    <div class="btns"><button class="btn" id="bSndReset">初期値に戻す</button></div>
+  </div>
+
+  <div class="set">
+    <h4>🎯 回転率（1,000円あたり）</h4>
+    <div class="row"><select id="rotSel" style="flex:1"></select></div>
+    <p class="small">「日替わり」は、日ごと・端末ごとに基準が変わり、1,000円使うごとに少し前後します（ゾロ目の日・7のつく日はよく回ります）。回転率は玉の減り方だけに関わり、当たりの確率には関係しません。交換率は等価（4円）です。</p>
+  </div>
+
+  <div class="set">
+    <h4>💾 データ</h4>
+    <div class="btns">
+      <button class="btn" id="bExport">書き出し（ファイル保存）</button>
+      <button class="btn" id="bImport">読み込み</button>
+      <button class="btn red" id="bReset">データを消す</button>
+    </div>
+    <input type="file" id="fileIn" accept="application/json,.json" style="display:none">
+    <p class="small">記録は端末の中に二重に保存しています。機種変更やブラウザの掃除の前には「書き出し」でファイルを残してください。</p>
+  </div>
+
+  <div class="set">
+    <h4>📢 お知らせ</h4>
+    <div class="btns"><button class="btn" id="bUpd">更新情報を見る</button></div>
+  </div>
+
+  <div class="set">
+    <h4>🧪 テストモード（動作確認用）</h4>
+    <p class="small" style="margin-top:0">演出確認用の別枠です。テスト中の出玉・履歴・グラフには一切記録されず、終わると始める前の状態に戻ります（始められるのは通常時の待機中だけ）。</p>
+    <div class="btns" style="margin-top:6px"><button class="btn green" id="bTest">🧪 テストモードに入る</button></div>
+    <div id="testBox">
+      <div class="small" style="margin-top:10px;color:#cdd6ff">次の初当たり</div>
+      <div class="btns">
+        <button class="btn" data-force="PREMIUM">Premium</button>
+        <button class="btn" data-force="FIRST">First Lycoris</button>
+        <button class="btn" data-force="LYCORIS:1">Lycoris→成功</button>
+        <button class="btn" data-force="LYCORIS:0">Lycoris→失敗</button>
+        <button class="btn" data-force="CHIN:1">チンアナゴ→昇格</button>
+        <button class="btn" data-force="CHIN:0">チンアナゴ→昇格せず</button>
+      </div>
+      <div class="small" style="margin-top:10px;color:#cdd6ff">RUSH</div>
+      <div class="btns">
+        <button class="btn" data-t="startB">RUSHをモードBから</button>
+        <button class="btn" data-t="stHit">次のST回転で当たり</button>
+        <button class="btn" data-t="b6000">次のモードBを6000に</button>
+        <button class="btn" data-t="st1">ST残りを1に</button>
+      </div>
+      <div class="row"><label style="flex:0 0 auto">UDループ回数</label><select id="udSel"><option value="">ふつう（50%）</option><option>0</option><option>1</option><option>2</option><option>3</option><option>5</option><option>10</option></select></div>
+      <div class="small" style="margin-top:10px;color:#cdd6ff">ランプ</div>
+      <div class="btns">
+        <button class="btn" data-lamp="blue">青</button><button class="btn" data-lamp="green">緑</button><button class="btn" data-lamp="red">赤</button><button class="btn" data-lamp="rainbow">虹</button>
+      </div>
+      <div class="small" style="margin-top:10px;color:#cdd6ff">効果音</div>
+      <div class="btns" id="sndTest"></div>
+    </div>
+  </div>
+</div></div>
+
+<!-- 更新情報 -->
+<div class="modal" id="mUpd"><div class="sheet">
+  <div class="sheetHead"><h3>📢 更新情報</h3><button class="x" data-close>✕</button></div>
+  <div id="updBody"></div>
+</div></div>
+
+<!-- リザルト -->
+<div id="result"><div class="card2">
   <h2>ResuLT</h2>
-  <div class="big" id="rsTotal">0</div>
+  <div class="big num" id="rsTotal">0</div>
+  <div id="rsBest">★ 自己ベスト更新 ★</div>
   <div id="rsTtl" class="ttl">店長</div>
-  <div class="grid">
-    <div class="cell"><i>BONUS</i><b id="rsBonus">0回</b></div>
-    <div class="cell"><i>モードB到達</i><b id="rsB">0回</b></div>
-    <div class="cell"><i>ULTIMATE DRIVE最大</i><b id="rsUd">-</b></div>
-    <div class="cell"><i>獲得出玉</i><b id="rsNet">0</b></div>
+  <div class="grid2">
+    <div class="cell"><i>BONUS</i><b class="num" id="rsBonus">0回</b></div>
+    <div class="cell"><i>モードB到達</i><b class="num" id="rsB">0回</b></div>
+    <div class="cell"><i>ULTIMATE DRIVE最大</i><b class="num" id="rsUd">-</b></div>
+    <div class="cell"><i>獲得出玉</i><b class="num" id="rsNet">0</b></div>
   </div>
   <button id="rsClose">通常時へ戻る</button>
 </div></div>
 
-<script src="lyco.js?v=1"></script>
+<div id="toast"></div>
+
+<script src="sound.js?v=2"></script>
+<script src="records.js?v=2"></script>
+<script src="game.js?v=2"></script>
 </body>
 </html>
