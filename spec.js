@@ -1,17 +1,19 @@
 // =========================================================================
-// spec.js (ly0.3) : 抽選だけを集めたファイル（画面には触らない）
+// spec.js (ly0.4) : 抽選だけを集めたファイル（画面には触らない）
 //   ・内部の当たりはスペックで先に決め、そのあと「どう見せるか」を別に抽選する
 //   ・数値の出典：パチセブン「eリコリス・リコイル」スペック・先読み予告・RUSH・大当り中演出、1geki 解析
-//   ・解析に無い値は（仮）と書いてある。本人の決めた値：Premium 0.1%、奇数(First)：偶数(チャレンジ)=2:8、B継続3%
+//   ・解析に無い値は（仮）と書いてある。本人の決めた値：Premium 0.1%、7揃い(First)：それ以外(チャレンジ)=5:95、B継続3%
+//   ・順番は「当たり → RUSHになるか → 開始モード(B 30%) → 見せ方」。7揃い・Premium は B の時の見せ方の候補（本人の解釈）
 // =========================================================================
 'use strict';
 const LySpec = (() => {
   const SPEC = {
     NORMAL: 1 / 259.7, ST: 1 / 97.1, ST_N: 132,
     // 初当たりの振り分け（実機：RUSH突入 1500個0.1%・600個44.9%・310個5%／RUSHなし 600個30%・310個20%）
-    //   図柄揃い 74.9% を First（7揃い）：Lycoris（7以外揃い）= 2:8 に分け、チャレンジ成功率で合計を合わせる
-    HIT: { PREMIUM: 0.001, FIRST: 0.1498, LYCORIS: 0.5992, CHIN: 0.25 },
-    CHALLENGE_OK: 0.4993,          // (44.9 − 14.98) ÷ 59.92 ＝ 約50%（解析の「たきな 約50〜53%」とほぼ同じ）
+    //   図柄揃い 74.9% を First（7揃い）：Lycoris（7以外揃い）= 5:95 に分け、チャレンジ成功率で合計を合わせる
+    HIT: { PREMIUM: 0.001, FIRST: 0.03745, LYCORIS: 0.71155, CHIN: 0.25 },
+    CHALLENGE_OK: 0.57838,         // (44.9 − 3.745) ÷ 71.155
+    START_B: 0.30,                 // RUSH開始時にモードB（解析：約30%）
     CHIN_UP: 0.20,
     CHIN_ROUND: [0.093, 0.287, 0.546, 0.075],   // チンアナゴの告知タイミング（1R・2R・3R・3R後）
     // RUSH：開始モードは Premium・First が B、チャレンジ成功・チンアナゴ昇格が A（合計で約30%が B から＝解析どおり）
@@ -24,27 +26,53 @@ const LySpec = (() => {
   };
   const P = SPEC.NORMAL, Q = 1 - P;
 
-  // ---- 初当たり ----
+  // ---- 初当たり：① RUSHになるか → ② 開始モード → ③ 見せ方 ----
+  const H = SPEC.HIT;
+  const P_RUSH = H.PREMIUM + H.FIRST + H.LYCORIS * SPEC.CHALLENGE_OK + H.CHIN * SPEC.CHIN_UP;      // 約50.0%
+  const LYCO_OK = H.LYCORIS * SPEC.CHALLENGE_OK, CHIN_OK = H.CHIN * SPEC.CHIN_UP;
+  const B_ALL = P_RUSH * SPEC.START_B;                                                         // モードBで始まるRUSH（当たり全体の約15%）
+  const B_PREM = H.PREMIUM / B_ALL, B_FIRST = H.FIRST / B_ALL;                                 // Bの時に Premium・7揃い が選ばれる率
+  const LYCO_SHARE = LYCO_OK / (LYCO_OK + CHIN_OK);                                            // 7以外の見せ方：チャレンジ成功：チンアナゴ昇格
+  const NO_LYCO = (H.LYCORIS - LYCO_OK) / (1 - P_RUSH);                                        // RUSHなし：チャレンジ失敗：チンアナゴ
   function drawHit(rnd) {
-    const r = rnd(), H = SPEC.HIT;
-    let k = r < H.PREMIUM ? 'PREMIUM' : r < H.PREMIUM + H.FIRST ? 'FIRST' : r < H.PREMIUM + H.FIRST + H.LYCORIS ? 'LYCORIS' : 'CHIN';
-    const h = { k };
-    if (k === 'LYCORIS') h.ok = rnd() < SPEC.CHALLENGE_OK;
-    if (k === 'CHIN') h.up = rnd() < SPEC.CHIN_UP;
+    const h = {};
+    if (rnd() < P_RUSH) {
+      h.rush = true; h.startMode = rnd() < SPEC.START_B ? 'B' : 'A';
+      const r = rnd();
+      if (h.startMode === 'B' && r < B_PREM) h.k = 'PREMIUM';
+      else if (h.startMode === 'B' && r < B_PREM + B_FIRST) h.k = 'FIRST';
+      else if (rnd() < LYCO_SHARE) { h.k = 'LYCORIS'; h.ok = true; }
+      else { h.k = 'CHIN'; h.up = true; }
+    } else {
+      h.rush = false;
+      if (rnd() < NO_LYCO) { h.k = 'LYCORIS'; h.ok = false; } else { h.k = 'CHIN'; h.up = false; }
+    }
     return finishHit(h, rnd);
   }
+  // テスト用の指定（k・ok/up・startMode）にも使う
   function finishHit(h, rnd) {
-    h.rush = h.k === 'PREMIUM' || h.k === 'FIRST' || (h.k === 'LYCORIS' && h.ok) || (h.k === 'CHIN' && h.up);
-    h.startMode = (h.k === 'PREMIUM' || h.k === 'FIRST') ? 'B' : 'A';
+    if (h.rush == null) h.rush = h.k === 'PREMIUM' || h.k === 'FIRST' || (h.k === 'LYCORIS' && h.ok) || (h.k === 'CHIN' && h.up);
+    if (h.rush && !h.startMode) h.startMode = (h.k === 'PREMIUM' || h.k === 'FIRST') ? 'B' : 'A';
     if (h.k === 'CHIN') { const r = rnd(); let a = 0, i = 0; for (; i < 3; i++) { a += SPEC.CHIN_ROUND[i]; if (r < a) break; } h.round = i; }   // 0..3（3＝3R後）
+    h.tenpai = pickTenpai(h, rnd);
     return h;
+  }
+
+  // ---- テンパイ図柄（パチセブンの図柄の法則）：7＝大当り＋RUSH濃厚／3＝信頼度85%で当たればRUSH濃厚／1＝RUSH期待度アップ／2・4・6は弱い ----
+  const TEN_RUSH = { 1: 3, 2: 1, 3: 2.4, 4: 1, 5: 2, 6: 1 }, TEN_NORUSH = { 1: 0.4, 2: 2, 3: 0.05, 4: 2, 5: 1, 6: 2 };
+  const TEN_MISS = { 1: 0.8, 2: 3, 3: 0.12, 4: 3, 5: 1.2, 6: 3, 7: 0.0003 };
+  const pickW = (w, rnd) => { const ks = Object.keys(w); let t = 0; ks.forEach(k => t += w[k]); let r = rnd() * t; for (const k of ks) { r -= w[k]; if (r < 0) return +k; } return +ks[ks.length - 1]; };
+  function pickTenpai(hit, rnd) {
+    if (!hit) return pickW(TEN_MISS, rnd);
+    if (hit.k === 'PREMIUM' || hit.k === 'FIRST') return 7;
+    return pickW(hit.rush ? TEN_RUSH : TEN_NORUSH, rnd);
   }
 
   // ---- 先バレキャラ（通常時の変動開始時）----
   //   r＝信頼度、occ＝対象の当たりのうち出る割合、elig＝どの当たりで出るか
   //   ハズレで出る割合は「信頼度が解析の値になる」ように逆算する
   const nonChin = 1 - SPEC.HIT.CHIN;
-  const rushNonChin = SPEC.HIT.PREMIUM + SPEC.HIT.FIRST + SPEC.HIT.LYCORIS * SPEC.CHALLENGE_OK;
+  const rushNonChin = SPEC.HIT.PREMIUM + SPEC.HIT.FIRST + SPEC.HIT.LYCORIS * SPEC.CHALLENGE_OK;   // RUSHになる図柄揃い
   const SB = {
     chisato: { name: '千束', r: 0.40, occ: 0.95, elig: h => h.k !== 'CHIN', eligP: nonChin },
     takina:  { name: 'たきな', r: 0.25, occ: 0.85, elig: h => h.k !== 'CHIN' && h.rush, eligP: rushNonChin },
@@ -85,7 +113,7 @@ const LySpec = (() => {
   function drawRushHit(mode, rnd, f = {}) {
     const o = { mode };
     if (mode === 'A') {
-      o.kind = 'A'; o.route = rnd() < 0.06 ? 'walnut_ng' : 'plain';      // 750 で銃撃を外す（ガセ）（仮）
+      o.kind = 'A'; o.route = f.route || (rnd() < 0.06 ? 'walnut_ng' : 'plain');      // 750 で銃撃を外す（ガセ）（仮）
       o.next = rnd() < SPEC.A_TO_B ? 'B' : 'A';
     } else {
       o.kind = (f.six != null ? f.six : rnd() < SPEC.B_6000) ? 'UD' : 'B3000';
@@ -114,6 +142,6 @@ const LySpec = (() => {
     return r < 0.08 ? 'red' : r < 0.30 ? 'green' : 'blue';
   }
 
-  return { SPEC, SB, drawHit, finishHit, drawSakibare, drawRushHit, pickLamp, ROUTE_UD, ROUTE_3000 };
+  return { SPEC, SB, drawHit, finishHit, pickTenpai, drawSakibare, drawRushHit, pickLamp, ROUTE_UD, ROUTE_3000 };
 })();
 if (typeof module !== 'undefined') module.exports = LySpec;

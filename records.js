@@ -1,5 +1,5 @@
 // =========================================================================
-// records.js (ly0.3) : 記録の保存（リゼロ records.js と同じ方式）
+// records.js (ly0.4) : 記録の保存（リゼロ records.js と同じ方式）
 //   ・更新で消えない保存：固定キー + スキーマ版 + localStorage + IndexedDB ミラー + 直前の正常コピー + 書き出し/読み込み
 //   ・通算データ：all=通算 / days=日別(日本時間) / months=月別
 //   ・テストモード中は一切書き込まない
@@ -21,10 +21,10 @@ const LyRecords = (() => {
   function emptyB() { const b = {}; SUM.forEach(k => b[k] = 0); MAX.forEach(k => b[k] = 0); return b; }
   function blank() {
     return { app: APP, v: SCHEMA, savedAt: 0, pid: newPid(), migratedOld: false,
-      g: { balls: 0, invest: 0, cur: 0, lastV: 0 },
+      g: { balls: 0, invest: 0, cur: 0, lastV: 0, spins: 0, pts: [0], ptN: 0, maxChain: 0, maxOne: 0 },   // g＝今のセッション（リセットで0に戻る）
       life: { since: Date.now(), all: emptyB(), days: {}, months: {} },
       graph: { day: '', a: [], n: 0 },
-      rushes: [], log: [], set: { rot: 'day', sb: 'chisato', speed: 'normal', secret: false }, seenVer: '', exportedAt: 0 };
+      rushes: [], log: [], hist: [], set: { rot: 'day', sb: 'chisato', speed: 'normal', secret: false }, seenVer: '', exportedAt: 0 };
   }
   // 足りない項目を補う（将来の版アップでも読めるように）
   function migrate(o) {
@@ -39,6 +39,7 @@ const LyRecords = (() => {
     d.graph = Object.assign({ day: '', a: [], n: 0 }, o.graph || {});
     d.rushes = Array.isArray(o.rushes) ? o.rushes.slice(0, RUSH_MAX) : [];
     d.log = Array.isArray(o.log) ? o.log.slice(0, LOG_MAX) : [];
+    d.hist = Array.isArray(o.hist) ? o.hist.slice(0, 200) : [];
     d.set = Object.assign({ rot: 'day', sb: 'chisato', speed: 'normal', secret: false }, o.set || {});
     d.v = SCHEMA;
     return d;
@@ -145,6 +146,7 @@ const LyRecords = (() => {
   function today() { return buckets()[1]; }
   function month() { return buckets()[2]; }
   function pushLog(txt, cls = '') { if (test) return; data.log.unshift({ t: Date.now(), txt, cls }); data.log = data.log.slice(0, LOG_MAX); save(); }
+  function pushHist(x) { if (test) return; data.hist.unshift(Object.assign({ t: Date.now() }, x)); data.hist = data.hist.slice(0, 200); save(); }
   function pushRush(r) { if (test) return; data.rushes.unshift(Object.assign({ t: Date.now() }, r)); data.rushes = data.rushes.slice(0, RUSH_MAX); writeNow(); }
 
   // ---- 書き出し／読み込み ----
@@ -164,7 +166,7 @@ const LyRecords = (() => {
 
   return {
     get data() { return data; }, ready, dayOf, emptyB,
-    add, max, sync, graphSample, today, month, pushLog, pushRush, save, flush,
+    add, max, sync, graphSample, today, month, pushLog, pushRush, pushHist, save, flush,
     exportText, importText, resetAll,
     setTest(on) { if (on) { writeNow(); test = true; } else { test = false; } },
     get test() { return test; }
