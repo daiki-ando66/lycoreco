@@ -1,5 +1,5 @@
 // =========================================================================
-// spec.js (ly0.4) : 抽選だけを集めたファイル（画面には触らない）
+// spec.js (ly0.5) : 抽選だけを集めたファイル（画面には触らない）
 //   ・内部の当たりはスペックで先に決め、そのあと「どう見せるか」を別に抽選する
 //   ・数値の出典：パチセブン「eリコリス・リコイル」スペック・先読み予告・RUSH・大当り中演出、1geki 解析
 //   ・解析に無い値は（仮）と書いてある。本人の決めた値：Premium 0.1%、7揃い(First)：それ以外(チャレンジ)=5:95、B継続3%
@@ -22,7 +22,8 @@ const LySpec = (() => {
     PAY: { PREMIUM: 1500, FIRST: 600, LYCORIS: 600, CHIN: 310, A: 750, B3000: 3000, B6000: 6000, UD: 3000 },
     // 持ち玉に入る実獲得（10R＝1400、5R＝700、4R＝560、3R＝280）
     GAIN: { PREMIUM: 1400, FIRST: 560, LYCORIS: 560, CHIN: 280, A: 700, B3000: 2800, B6000: 5600, UD: 2800 },
-    BALLS_PER_1K: 250, YEN_PER_BALL: 4
+    BALLS_PER_1K: 250, YEN_PER_BALL: 4,
+    LATENT_REVEAL: 1 / 25           // 上乗せ潜伏中の「発覚」抽選（本人の決めた値）。潜伏中は本当の当たりは引かない
   };
   const P = SPEC.NORMAL, Q = 1 - P;
 
@@ -107,11 +108,19 @@ const LySpec = (() => {
   // ---- RUSH中の当たり：中身（スペック）→ 見せ方（仮）----
   //   A：750。B：3000 か 6000＋ULTIMATE DRIVE（上乗せ +3000 が 50%ループ）
   //   見せ方（UDのとき）：そのまま／3000→6000煽り成功／3000→真島強襲究極JUDGE成功／750→ウォールナット銃撃成功／V入賞チンアナゴフリーズ
-  const ROUTE_UD = [['direct', 0.30], ['six_ok', 0.25], ['judge_ok', 0.25], ['walnut', 0.12], ['freeze', 0.08]];   // （仮）
-  const ROUTE_3000 = [['plain', 0.60], ['six_ng', 0.25], ['judge_ng', 0.15]];                                         // （仮）
+  //   告知カスタム（実機：デフォルト／告知アップ／ひっそり／一撃入魂／究極真島）ごとに見せ方の割合を変える（すべて仮）
+  //   latent＝上乗せ潜伏：JUDGE では 3000 に見せて、残り 3000＋上乗せ を隠す（あとで発覚）。払う合計は UD と同じ
+  const ROUTES = {
+    def:    { ud: [['direct', .25], ['six_ok', .22], ['judge_ok', .22], ['walnut', .10], ['freeze', .06], ['latent', .15]], b3: [['plain', .55], ['six_ng', .25], ['judge_ng', .20]] },
+    up:     { ud: [['direct', .08], ['six_ok', .30], ['judge_ok', .30], ['walnut', .14], ['freeze', .06], ['latent', .12]], b3: [['plain', .30], ['six_ng', .40], ['judge_ng', .30]] },
+    quiet:  { ud: [['direct', .70], ['six_ok', .10], ['judge_ok', .08], ['walnut', .04], ['freeze', .03], ['latent', .05]], b3: [['plain', .85], ['six_ng', .10], ['judge_ng', .05]] },
+    ikkei:  { ud: [['direct', .25], ['six_ok', .22], ['judge_ok', .22], ['walnut', .10], ['freeze', .06], ['latent', .15]], b3: [['plain', .55], ['six_ng', .25], ['judge_ng', .20]] },
+    majima: { ud: [['judge_ok', .45], ['latent', .50], ['freeze', .05]], b3: [['judge_ng', .95], ['plain', .05]] }
+  };
+  const ROUTE_UD = ROUTES.def.ud, ROUTE_3000 = ROUTES.def.b3;
   const pickRoute = (list, rnd) => list[pickIdx(list.map(x => x[1]), rnd)][0];
-  function drawRushHit(mode, rnd, f = {}) {
-    const o = { mode };
+  function drawRushHit(mode, rnd, f = {}, custom = 'def') {
+    const o = { mode }, RT = ROUTES[custom] || ROUTES.def;
     if (mode === 'A') {
       o.kind = 'A'; o.route = f.route || (rnd() < 0.06 ? 'walnut_ng' : 'plain');      // 750 で銃撃を外す（ガセ）（仮）
       o.next = rnd() < SPEC.A_TO_B ? 'B' : 'A';
@@ -119,17 +128,18 @@ const LySpec = (() => {
       o.kind = (f.six != null ? f.six : rnd() < SPEC.B_6000) ? 'UD' : 'B3000';
       if (o.kind === 'UD') {
         o.loops = 0; if (f.loops != null) o.loops = f.loops; else while (rnd() < SPEC.UD_LOOP) o.loops++;
-        o.route = f.route || pickRoute(ROUTE_UD, rnd);
+        o.route = f.route || pickRoute(RT.ud, rnd);
+        if (o.route === 'latent') o.judgeNum = '3or6';
         if (o.route === 'judge_ok') o.judgeNum = rnd() < 0.25 ? '6or6' : '3or6';   // 「6000 or 6000」＝UD濃厚
       } else {
-        o.route = f.route3 || pickRoute(ROUTE_3000, rnd);
+        o.route = f.route3 || pickRoute(RT.b3, rnd);
         if (o.route === 'judge_ng') o.judgeNum = '3or6';
       }
       o.next = rnd() < SPEC.B_STAY ? 'B' : 'A';
     }
     // V入賞時の弾痕ランプ：白＝3000以上、虹＝6000濃厚（銃撃・フリーズのルートは 750 に見せたいので出さない）
     const shows750 = o.kind === 'A' || o.route === 'walnut';
-    o.dankon = shows750 || o.route === 'freeze' ? null : o.kind === 'UD' ? (rnd() < 0.15 ? 'rb' : rnd() < 0.35 ? 'white' : null) : (rnd() < 0.40 ? 'white' : null);
+    o.dankon = shows750 || o.route === 'freeze' ? null : o.route === 'latent' ? (rnd() < 0.04 ? 'rb' : rnd() < 0.40 ? 'white' : null) : o.kind === 'UD' ? (rnd() < 0.15 ? 'rb' : rnd() < 0.35 ? 'white' : null) : (rnd() < 0.40 ? 'white' : null);
     // 揃う図柄：7は3000以上（750に見せるルートは1〜6）
     o.num = shows750 ? [1, 2, 4, 6, 1, 2, 4, 6, 3, 5][Math.floor(rnd() * 10)] : (rnd() < 0.6 ? 7 : [3, 5][Math.floor(rnd() * 2)]);
     return o;
@@ -142,6 +152,15 @@ const LySpec = (() => {
     return r < 0.08 ? 'red' : r < 0.30 ? 'green' : 'blue';
   }
 
-  return { SPEC, SB, drawHit, finishHit, pickTenpai, drawSakibare, drawRushHit, pickLamp, ROUTE_UD, ROUTE_3000 };
+  // ---- 真島強襲究極JUDGE のチャンスアップ（見せ方だけ・仮）：数字の色 白＜赤＜金＜虹、ボタン 通常＜金＜虹。虹はどちらも UD 濃厚 ----
+  //   kind：'ok'（UD）・'ng'（3000）・'latent'（潜伏：3000 に見せる）・'reveal'（潜伏の発覚後：+3000 or +6000）
+  const JCU = {
+    ok:     { num: [['white', .20], ['red', .35], ['gold', .33], ['rb', .12]], btn: [['normal', .45], ['gold', .40], ['rb', .15]] },
+    ng:     { num: [['white', .62], ['red', .30], ['gold', .08]], btn: [['normal', .82], ['gold', .18]] },
+    latent: { num: [['white', .45], ['red', .38], ['gold', .17]], btn: [['normal', .70], ['gold', .30]] }
+  };
+  function pickJudgeCU(kind, rnd) { const t = JCU[kind] || JCU.ng; return { num: pickRoute(t.num, rnd), btn: pickRoute(t.btn, rnd) }; }
+
+  return { SPEC, SB, ROUTES, pickJudgeCU, drawHit, finishHit, pickTenpai, drawSakibare, drawRushHit, pickLamp, ROUTE_UD, ROUTE_3000 };
 })();
 if (typeof module !== 'undefined') module.exports = LySpec;

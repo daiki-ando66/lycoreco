@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="app-version" content="ly0.4">
+<meta name="app-version" content="ly0.5">
 <meta name="theme-color" content="#0a0d1c">
 <title>リコリコ（仮）</title>
 <link rel="icon" href="ly_btn.webp">
@@ -48,6 +48,7 @@
   #bg2 { background-size:cover; background-position:center; opacity:0; transition:opacity .35s; }
   #dim { background:rgba(0,0,0,.0); transition:background .3s; pointer-events:none; }
   #dim.on { background:rgba(0,0,8,.55); }
+  #dim.deep { z-index:8; }   /* 暗転：図柄やHUDの上にかぶせる（カットイン・バナーはさらに上） */
   #stage { width:100%; height:100%; pointer-events:none; }
   .hud { position:absolute; top:21%; left:3.5%; right:3.5%; display:flex; justify-content:space-between; align-items:flex-start; z-index:6; pointer-events:none; }
   .tag { font-size:4.2cqw; font-weight:900; padding:.35em .8em; border-radius:999px; background:rgba(3,6,20,.62); border:1px solid rgba(255,255,255,.25); }
@@ -92,9 +93,26 @@
   #banner .t3 { font-size:4.3cqw; font-weight:900; color:#fff; }
   @keyframes rb { to { background-position:200% 0; } }
   /* ボタンを押せ */
-  #push { position:absolute; left:0; right:0; bottom:9%; z-index:12; display:none; text-align:center; pointer-events:none; }
-  #push b { display:inline-block; font-size:11cqw; font-weight:900; letter-spacing:.06em; background:linear-gradient(180deg,#fff,#ffd0d6 45%,#ff2a44); -webkit-background-clip:text; background-clip:text; color:transparent; filter:drop-shadow(0 3px 0 #3a0610); animation:pushBlink .45s ease-in-out infinite; }
-  #push small { display:block; font-size:3.6cqw; font-weight:900; color:#fff; margin-top:.2em; }
+  /* ly0.5：ボタン演出は液晶にボタンを出す（説明の文字は出さない） */
+  #push { position:absolute; left:0; right:0; bottom:4%; z-index:12; display:none; text-align:center; pointer-events:none; }
+  #push .pb { position:relative; display:inline-block; width:30cqw; animation:pushBlink .45s ease-in-out infinite; }
+  #push .pb img { width:100%; display:block; filter:drop-shadow(0 0 10px rgba(255,80,110,.9)); }
+  #push .pb::before { content:''; position:absolute; inset:-14%; border-radius:50%; background:radial-gradient(closest-side,rgba(255,60,90,.55),transparent); z-index:-1; }
+  #push b { display:block; margin-top:-.1em; font-size:8.5cqw; font-weight:900; letter-spacing:.08em; background:linear-gradient(180deg,#fff,#ffd0d6 45%,#ff2a44); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  #push.gold .pb img { filter:sepia(1) saturate(4) hue-rotate(-12deg) brightness(1.15) drop-shadow(0 0 14px #ffd54a); }
+  #push.gold .pb::before { background:radial-gradient(closest-side,rgba(255,213,74,.7),transparent); }
+  #push.gold b { background:linear-gradient(180deg,#fff,#ffe9a0 45%,#e0a000); -webkit-background-clip:text; background-clip:text; }
+  #push.rb .pb img { animation:hueSpin .6s linear infinite; filter:saturate(3) drop-shadow(0 0 16px #fff); }
+  #push.rb .pb::before { background:conic-gradient(#ff4f6e,#ffd54a,#59ff8a,#33e1ff,#b46bff,#ff4f6e); filter:blur(10px); opacity:.85; }
+  #push.rb b { background:linear-gradient(90deg,#ff4f6e,#ffd54a,#59ff8a,#33e1ff,#b46bff,#ff4f6e); background-size:200% 100%; -webkit-background-clip:text; background-clip:text; animation:rb 1.2s linear infinite; }
+  @keyframes hueSpin { to { filter:hue-rotate(360deg) saturate(3) drop-shadow(0 0 16px #fff); } }
+  /* ボタンを出している間は、下の説明文を消し、バナーの文字は上へ寄せる（重なり防止） */
+  #lcd.pushing #cut .ctxt.bot { display:none; }
+  #lcd.pushing #banner { justify-content:flex-start; padding-top:24%; }
+  /* カットインの文字は暗い帯の上に置く（読みやすく） */
+  #cut .ctxt:not(:empty) { background:linear-gradient(90deg,transparent,rgba(2,3,12,.72) 14%,rgba(2,3,12,.72) 86%,transparent); padding:.12em 0 .18em; left:0; right:0; }
+  .wht { background:linear-gradient(180deg,#fff,#e6ecff 60%,#9fb3ff) !important; -webkit-background-clip:text !important; background-clip:text !important; }
+  #stNum.inf { font-size:1.2em; }
   @keyframes pushBlink { 50% { transform:scale(1.1); } }
   /* 弾痕ランプ・ターゲット */
   #dankon { position:absolute; right:5%; top:35%; width:18cqw; height:18cqw; z-index:11; display:none; pointer-events:none; }
@@ -293,7 +311,7 @@
 <div class="wrap">
   <header id="topBar">
     <img src="title.webp" alt="リコリス・リコイル">
-    <span class="pill" id="verPill">仮版 ly0.4</span><span class="pill test">🧪 テスト中</span>
+    <span class="pill" id="verPill">仮版 ly0.5</span><span class="pill test">🧪 テスト中</span>
     <span class="sp"></span>
     <button class="tb" id="bData">📊 台データ</button>
     <button class="tb dark" id="bSet">⚙️ 設定</button>
@@ -325,7 +343,7 @@
         <svg id="target" viewBox="0 0 100 100"></svg>
         <div id="cut"><div class="cbg"></div><img class="cimg" alt=""><div class="ctxt top"></div><div class="ctxt bot"></div></div>
         <div id="banner"><div class="t1"></div><div class="t2"></div><div class="t3"></div></div>
-        <div id="push"><b>PUSH!!</b><small>ボタンを押せ</small></div>
+        <div id="push"><span class="pb"><img src="ly_btn.webp" alt=""></span><b>PUSH!!</b></div>
         <div id="flash"></div>
       </div>
       <div id="yaku"><img class="ct" src="yaku_ct.webp" alt=""><img class="logo" id="yakuLogo" src="yaku_on.webp" alt="役物"></div>
@@ -401,6 +419,12 @@
   </div>
 
   <div class="set">
+    <h4>💥 RUSH中の当たりの見せ方（告知カスタム）</h4>
+    <div class="row"><select id="udSel" style="flex:1"></select></div>
+    <p class="small" id="udNote"></p>
+  </div>
+
+  <div class="set">
     <h4>🔊 音</h4>
     <div class="btns"><button class="btn" id="bMute">🔊 全音：ON</button></div>
     <div class="row"><label>音量</label><input type="range" id="slVol" min="0" max="100" step="5"><span class="v" id="vVol">80%</span></div>
@@ -466,9 +490,10 @@
 
 <div id="toast"></div>
 
-<script src="spec.js?v=4"></script>
-<script src="sound.js?v=4"></script>
-<script src="records.js?v=4"></script>
-<script src="game.js?v=4"></script>
+<script src="spec.js?v=5"></script>
+<script src="studio.js?v=5"></script>
+<script src="sound.js?v=5"></script>
+<script src="records.js?v=5"></script>
+<script src="game.js?v=5"></script>
 </body>
 </html>

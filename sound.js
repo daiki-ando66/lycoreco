@@ -1,5 +1,7 @@
 // =========================================================================
-// sound.js (ly0.3) : 効果音エンジン。素材の音ファイルは使わず、すべてコードで鳴らす
+// sound.js (ly0.5)
+//   ・ly0.5：先バレ音・当たり音・UD・暗転・警報は studio.js（リゼロの音を少し変えたもの）で鳴らす
+// (ly0.3) : 効果音エンジン。素材の音ファイルは使わず、すべてコードで鳴らす
 //   ・リゼロの音のエンジンと同じ作り（WebAudio・裏画面で自動停止・全音ON/OFF・音量）
 //   ・イコライザーは index.html の AudioEQ が、スピーカーへ出る直前で全部の音にかける
 // =========================================================================
@@ -45,6 +47,11 @@ const LySound = (() => {
     const a = ctx.createGain(); a.gain.setValueAtTime(g, t); a.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     n.connect(f).connect(a).connect(bus); n.start(t); n.stop(t + dur + 0.03);
   }
+  // リゼロの音（studio.js）を鳴らす。消音・音量・裏画面はこちらの設定に合わせる
+  function rz(fn, ...a) {
+    if (muted || vol <= 0.01 || document.hidden || typeof LyStudio === 'undefined') return false;
+    try { LyStudio.setVolume(vol); LyStudio[fn](...a); return true; } catch (e) { return false; }
+  }
   const NOTE = (n) => 440 * Math.pow(2, (n - 69) / 12);
 
   // ---- 効果音 ----
@@ -73,7 +80,7 @@ const LySound = (() => {
   }
   // 当たり（図柄揃い）
   function hit(rich = false) {
-    if (!live()) return; const t = now(); shot(0.9);
+    if (!live()) return; if (rz('play1500Jackpot', rich)) return; const t = now(); shot(0.9);
     const base = rich ? 72 : 67, seq = [0, 4, 7, 12, 16];
     seq.forEach((s, i) => tone(t + 0.12 + i * 0.07, NOTE(base + s), null, 0.32, 'triangle', 0.17));
     [0, 4, 7, 12].forEach(s => tone(t + 0.5, NOTE(base + s), null, 0.9, 'sawtooth', 0.045, 0.02));
@@ -85,7 +92,7 @@ const LySound = (() => {
     [0, 5, 9, 12, 17, 21, 24].forEach((s, i) => tone(t + 0.1 + i * 0.05, NOTE(76 + s), null, 0.28, 'triangle', 0.14));
     noise(t + 0.05, 0.9, 'highpass', 6000, 0.5, 0.12);
   }
-  function pushNg() { if (!live()) return; const t = now(); tone(t, 520, 180, 0.55, 'triangle', 0.18); tone(t, 390, 130, 0.55, 'sine', 0.12); }
+  function pushNg() { if (!live()) return; if (rz('playFail')) return; const t = now(); tone(t, 520, 180, 0.55, 'triangle', 0.18); tone(t, 390, 130, 0.55, 'sine', 0.12); }
   // ボタンのランプ（青＜緑＜赤＜虹）
   function lamp(color) {
     if (!live()) return; const t = now();
@@ -108,7 +115,7 @@ const LySound = (() => {
   function coin(n = 6) { if (!live()) return; const t = now(); for (let i = 0; i < n; i++) tone(t + i * 0.05, 2400 + (i % 3) * 400, null, 0.09, 'triangle', 0.06); }
   // ULTIMATE DRIVE
   function ud() {
-    if (!live()) return; const t = now();
+    if (!live()) return; if (rz('play6000Fanfare')) return; const t = now();
     tone(t, 220, 1760, 0.5, 'sawtooth', 0.08); noise(t, 0.6, 'highpass', 1500, 0.6, 0.18, 8000);
     [72, 76, 79, 84].forEach((n, i) => tone(t + 0.45 + i * 0.06, NOTE(n), null, 0.4, 'triangle', 0.15));
     coin(10);
@@ -134,6 +141,8 @@ const LySound = (() => {
   // 先バレのジングル（キャラごとに違う音）
   function jingle(c) {
     if (!live()) return; const t = now();
+    if (c !== 'majima' && rz('playPokyun', c === 'chisato_rb' || c === 'kurumi' || c === 'ct')) return;
+    if (c === 'majima') rz('playPokyun', false);
     if (c === 'chisato' || c === 'chisato_rb') {       // ぽきゅーん：上がって下がる
       tone(t, 520, 1560, 0.16, 'sine', 0.22); tone(t + 0.16, 1560, 700, 0.35, 'sine', 0.2);
       [76, 79, 84].forEach((n, i) => tone(t + 0.05 + i * 0.06, NOTE(n), null, 0.25, 'triangle', 0.1));
@@ -162,7 +171,15 @@ const LySound = (() => {
   // 押せ!!（ボタン演出の待ち）
   function pushWait() { if (!live()) return; const t = now(); tone(t, 1320, 1760, 0.1, 'square', 0.07); tone(t + 0.12, 1760, null, 0.1, 'square', 0.07); }
 
+  // ---- ly0.5 追加（リゼロの音）----
+  const j3000 = () => { if (live()) rz('play3000Jackpot'); };
+  const puchun = () => { if (live()) rz('playPuchun'); };
+  const heart = () => { if (live()) rz('playSoftHeartbeat'); };
+  const alarm = () => { if (live()) rz('playOchiburu', true); };
+  const kyuin = () => { if (live()) rz('playKyuin'); };
+  const crack = () => { if (live()) rz('playCrackNoise'); };
   return {
+    j3000, puchun, heart, alarm, kyuin, crack,
     gashan, jingle, judge, vin, freeze, count10, chinGlow, pushWait,
     unlock: ensure, stop, tick, shot, reach, hit, chance, pushOk, pushNg, lamp, rushStart, stHit, coin, ud, result, end, cursor,
     get volume() { return vol; }, get muted() { return muted; },
