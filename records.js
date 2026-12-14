@@ -1,5 +1,5 @@
 // =========================================================================
-// records.js (ly0.2) : 記録の保存（リゼロ records.js と同じ方式）
+// records.js (ly0.3) : 記録の保存（リゼロ records.js と同じ方式）
 //   ・更新で消えない保存：固定キー + スキーマ版 + localStorage + IndexedDB ミラー + 直前の正常コピー + 書き出し/読み込み
 //   ・通算データ：all=通算 / days=日別(日本時間) / months=月別
 //   ・テストモード中は一切書き込まない
@@ -16,7 +16,7 @@ const LyRecords = (() => {
   const newPid = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
   // 合計する項目（足し算）と、最大を残す項目
-  const SUM = ['spins', 'hits', 'rushes', 'invest', 'profit', 'used', 'disp', 'bonus', 'modeB', 'udN', 'prem', 'first', 'lyco', 'lycoOk', 'chin', 'chinUp'];
+  const SUM = ['spins', 'hits', 'rushes', 'invest', 'profit', 'used', 'disp', 'bonus', 'modeB', 'udN', 'prem', 'first', 'lyco', 'lycoOk', 'chin', 'chinUp', 'n750', 'n3000', 'judge', 'judgeOk', 'walnut', 'freeze', 'sb', 'sbHit'];
   const MAX = ['maxTotal', 'udMax', 'maxHama'];
   function emptyB() { const b = {}; SUM.forEach(k => b[k] = 0); MAX.forEach(k => b[k] = 0); return b; }
   function blank() {
@@ -24,7 +24,7 @@ const LyRecords = (() => {
       g: { balls: 0, invest: 0, cur: 0, lastV: 0 },
       life: { since: Date.now(), all: emptyB(), days: {}, months: {} },
       graph: { day: '', a: [], n: 0 },
-      rushes: [], log: [], set: { rot: 'day' }, seenVer: '', exportedAt: 0 };
+      rushes: [], log: [], set: { rot: 'day', sb: 'chisato', speed: 'normal', secret: false }, seenVer: '', exportedAt: 0 };
   }
   // 足りない項目を補う（将来の版アップでも読めるように）
   function migrate(o) {
@@ -39,7 +39,7 @@ const LyRecords = (() => {
     d.graph = Object.assign({ day: '', a: [], n: 0 }, o.graph || {});
     d.rushes = Array.isArray(o.rushes) ? o.rushes.slice(0, RUSH_MAX) : [];
     d.log = Array.isArray(o.log) ? o.log.slice(0, LOG_MAX) : [];
-    d.set = Object.assign({ rot: 'day' }, o.set || {});
+    d.set = Object.assign({ rot: 'day', sb: 'chisato', speed: 'normal', secret: false }, o.set || {});
     d.v = SCHEMA;
     return d;
   }

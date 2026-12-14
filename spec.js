@@ -1,0 +1,119 @@
+// =========================================================================
+// spec.js (ly0.3) : 抽選だけを集めたファイル（画面には触らない）
+//   ・内部の当たりはスペックで先に決め、そのあと「どう見せるか」を別に抽選する
+//   ・数値の出典：パチセブン「eリコリス・リコイル」スペック・先読み予告・RUSH・大当り中演出、1geki 解析
+//   ・解析に無い値は（仮）と書いてある。本人の決めた値：Premium 0.1%、奇数(First)：偶数(チャレンジ)=2:8、B継続3%
+// =========================================================================
+'use strict';
+const LySpec = (() => {
+  const SPEC = {
+    NORMAL: 1 / 259.7, ST: 1 / 97.1, ST_N: 132,
+    // 初当たりの振り分け（実機：RUSH突入 1500個0.1%・600個44.9%・310個5%／RUSHなし 600個30%・310個20%）
+    //   図柄揃い 74.9% を First（7揃い）：Lycoris（7以外揃い）= 2:8 に分け、チャレンジ成功率で合計を合わせる
+    HIT: { PREMIUM: 0.001, FIRST: 0.1498, LYCORIS: 0.5992, CHIN: 0.25 },
+    CHALLENGE_OK: 0.4993,          // (44.9 − 14.98) ÷ 59.92 ＝ 約50%（解析の「たきな 約50〜53%」とほぼ同じ）
+    CHIN_UP: 0.20,
+    CHIN_ROUND: [0.093, 0.287, 0.546, 0.075],   // チンアナゴの告知タイミング（1R・2R・3R・3R後）
+    // RUSH：開始モードは Premium・First が B、チャレンジ成功・チンアナゴ昇格が A（合計で約30%が B から＝解析どおり）
+    A_TO_B: 0.50, B_STAY: 0.03 /* 解析では「???」→本人の決めた値 */, B_6000: 0.50, UD_LOOP: 0.50,
+    // TOTAL の表示（払い出し）
+    PAY: { PREMIUM: 1500, FIRST: 600, LYCORIS: 600, CHIN: 310, A: 750, B3000: 3000, B6000: 6000, UD: 3000 },
+    // 持ち玉に入る実獲得（10R＝1400、5R＝700、4R＝560、3R＝280）
+    GAIN: { PREMIUM: 1400, FIRST: 560, LYCORIS: 560, CHIN: 280, A: 700, B3000: 2800, B6000: 5600, UD: 2800 },
+    BALLS_PER_1K: 250, YEN_PER_BALL: 4
+  };
+  const P = SPEC.NORMAL, Q = 1 - P;
+
+  // ---- 初当たり ----
+  function drawHit(rnd) {
+    const r = rnd(), H = SPEC.HIT;
+    let k = r < H.PREMIUM ? 'PREMIUM' : r < H.PREMIUM + H.FIRST ? 'FIRST' : r < H.PREMIUM + H.FIRST + H.LYCORIS ? 'LYCORIS' : 'CHIN';
+    const h = { k };
+    if (k === 'LYCORIS') h.ok = rnd() < SPEC.CHALLENGE_OK;
+    if (k === 'CHIN') h.up = rnd() < SPEC.CHIN_UP;
+    return finishHit(h, rnd);
+  }
+  function finishHit(h, rnd) {
+    h.rush = h.k === 'PREMIUM' || h.k === 'FIRST' || (h.k === 'LYCORIS' && h.ok) || (h.k === 'CHIN' && h.up);
+    h.startMode = (h.k === 'PREMIUM' || h.k === 'FIRST') ? 'B' : 'A';
+    if (h.k === 'CHIN') { const r = rnd(); let a = 0, i = 0; for (; i < 3; i++) { a += SPEC.CHIN_ROUND[i]; if (r < a) break; } h.round = i; }   // 0..3（3＝3R後）
+    return h;
+  }
+
+  // ---- 先バレキャラ（通常時の変動開始時）----
+  //   r＝信頼度、occ＝対象の当たりのうち出る割合、elig＝どの当たりで出るか
+  //   ハズレで出る割合は「信頼度が解析の値になる」ように逆算する
+  const nonChin = 1 - SPEC.HIT.CHIN;
+  const rushNonChin = SPEC.HIT.PREMIUM + SPEC.HIT.FIRST + SPEC.HIT.LYCORIS * SPEC.CHALLENGE_OK;
+  const SB = {
+    chisato: { name: '千束', r: 0.40, occ: 0.95, elig: h => h.k !== 'CHIN', eligP: nonChin },
+    takina:  { name: 'たきな', r: 0.25, occ: 0.85, elig: h => h.k !== 'CHIN' && h.rush, eligP: rushNonChin },
+    mizuki:  { name: 'ミズキ', r: 0.15, occ: 0.96, elig: () => true, eligP: 1 },
+    kurumi:  { name: 'クルミ', r: 0.99, occ: 0.75, elig: h => h.k !== 'CHIN' && h.rush, eligP: rushNonChin },
+    robota:  { name: 'ロボ太', r: 0.15, occ: 0.96, elig: () => true, eligP: 1 },
+    majima:  { name: '真島', r: 0.40, occ: 0.95, elig: h => h.k !== 'CHIN', eligP: nonChin, hidden: true },
+    ct:      { name: '千束&たきな', r: 1.00, occ: 0.91, elig: () => true, eligP: 1, hidden: true }
+  };
+  Object.values(SB).forEach(c => { c.miss = P * c.eligP * c.occ * (1 - c.r) / c.r / Q; });
+  // ミズキの段階：当たりは1〜4（4はRUSHのみ）、ハズレは1〜2。「2以上まで上がれば 40%」になるように
+  const MZ_HIT_RUSH = [0.25, 0.30, 0.20, 0.25], MZ_HIT_NORM = [0.30, 0.35, 0.35, 0];
+  const mzHit2 = P * SB.mizuki.occ * (rushNonChin * (1 - MZ_HIT_RUSH[0]) + (1 - rushNonChin) * (1 - MZ_HIT_NORM[0]));
+  const MZ_MISS2 = (mzHit2 * (0.60 / 0.40)) / Q;               // ハズレで2段階目まで上がる率（1回転あたり）
+  const pickIdx = (arr, rnd) => { const r = rnd(); let a = 0; for (let i = 0; i < arr.length; i++) { a += arr[i]; if (r < a) return i; } return arr.length - 1; };
+  const between = (a, b, rnd) => a + Math.floor(rnd() * (b - a + 1));
+
+  // hit：その回転の当たり（ハズレは null）。戻り値：先バレなし＝null
+  function drawSakibare(cid, hit, rnd) {
+    const c = SB[cid]; if (!c) return null;
+    if (hit) { if (!c.elig(hit) || rnd() >= c.occ) return null; }
+    else if (rnd() >= c.miss) return null;
+    const s = { c: cid };
+    if (cid === 'chisato' && hit && hit.rush && rnd() < 0.08) s.rb = true;           // 虹色告知＝大当り＋RUSH
+    if (cid === 'ct' && hit && hit.rush && rnd() < 0.10) s.rb = true;                // 虹プレミア＝大当り＋RUSH
+    if (cid === 'majima' && hit && hit.rush && rnd() < 0.20) s.su = true;            // チャンスアップ＝大当り＋RUSH
+    if (cid === 'mizuki') s.stage = hit ? 1 + pickIdx(hit.rush ? MZ_HIT_RUSH : MZ_HIT_NORM, rnd) : (rnd() < MZ_MISS2 / SB.mizuki.miss ? 2 : 1);
+    if (cid === 'robota') s.sec = hit ? (hit.k === 'CHIN' ? between(8, 14, rnd) : between(22, 45, rnd)) : (rnd() < 0.75 ? between(5, 12, rnd) : between(15, 30, rnd));
+    return s;
+  }
+
+  // ---- RUSH中の当たり：中身（スペック）→ 見せ方（仮）----
+  //   A：750。B：3000 か 6000＋ULTIMATE DRIVE（上乗せ +3000 が 50%ループ）
+  //   見せ方（UDのとき）：そのまま／3000→6000煽り成功／3000→真島強襲究極JUDGE成功／750→ウォールナット銃撃成功／V入賞チンアナゴフリーズ
+  const ROUTE_UD = [['direct', 0.30], ['six_ok', 0.25], ['judge_ok', 0.25], ['walnut', 0.12], ['freeze', 0.08]];   // （仮）
+  const ROUTE_3000 = [['plain', 0.60], ['six_ng', 0.25], ['judge_ng', 0.15]];                                         // （仮）
+  const pickRoute = (list, rnd) => list[pickIdx(list.map(x => x[1]), rnd)][0];
+  function drawRushHit(mode, rnd, f = {}) {
+    const o = { mode };
+    if (mode === 'A') {
+      o.kind = 'A'; o.route = rnd() < 0.06 ? 'walnut_ng' : 'plain';      // 750 で銃撃を外す（ガセ）（仮）
+      o.next = rnd() < SPEC.A_TO_B ? 'B' : 'A';
+    } else {
+      o.kind = (f.six != null ? f.six : rnd() < SPEC.B_6000) ? 'UD' : 'B3000';
+      if (o.kind === 'UD') {
+        o.loops = 0; if (f.loops != null) o.loops = f.loops; else while (rnd() < SPEC.UD_LOOP) o.loops++;
+        o.route = f.route || pickRoute(ROUTE_UD, rnd);
+        if (o.route === 'judge_ok') o.judgeNum = rnd() < 0.25 ? '6or6' : '3or6';   // 「6000 or 6000」＝UD濃厚
+      } else {
+        o.route = f.route3 || pickRoute(ROUTE_3000, rnd);
+        if (o.route === 'judge_ng') o.judgeNum = '3or6';
+      }
+      o.next = rnd() < SPEC.B_STAY ? 'B' : 'A';
+    }
+    // V入賞時の弾痕ランプ：白＝3000以上、虹＝6000濃厚（銃撃・フリーズのルートは 750 に見せたいので出さない）
+    const shows750 = o.kind === 'A' || o.route === 'walnut';
+    o.dankon = shows750 || o.route === 'freeze' ? null : o.kind === 'UD' ? (rnd() < 0.15 ? 'rb' : rnd() < 0.35 ? 'white' : null) : (rnd() < 0.40 ? 'white' : null);
+    // 揃う図柄：7は3000以上（750に見せるルートは1〜6）
+    o.num = shows750 ? [1, 2, 4, 6, 1, 2, 4, 6, 3, 5][Math.floor(rnd() * 10)] : (rnd() < 0.6 ? 7 : [3, 5][Math.floor(rnd() * 2)]);
+    return o;
+  }
+
+  // ---- モード示唆のランプ（ボタンを押した時）：青＜緑＜赤＜虹（ly0.1 と同じ）----
+  function pickLamp(mode, rnd) {
+    const r = rnd();
+    if (mode === 'B') return r < 0.07 ? 'rainbow' : r < 0.35 ? 'red' : r < 0.70 ? 'green' : 'blue';
+    return r < 0.08 ? 'red' : r < 0.30 ? 'green' : 'blue';
+  }
+
+  return { SPEC, SB, drawHit, finishHit, drawSakibare, drawRushHit, pickLamp, ROUTE_UD, ROUTE_3000 };
+})();
+if (typeof module !== 'undefined') module.exports = LySpec;

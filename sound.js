@@ -1,5 +1,5 @@
 // =========================================================================
-// sound.js (ly0.2) : 効果音エンジン。素材の音ファイルは使わず、すべてコードで鳴らす
+// sound.js (ly0.3) : 効果音エンジン。素材の音ファイルは使わず、すべてコードで鳴らす
 //   ・リゼロの音のエンジンと同じ作り（WebAudio・裏画面で自動停止・全音ON/OFF・音量）
 //   ・イコライザーは index.html の AudioEQ が、スピーカーへ出る直前で全部の音にかける
 // =========================================================================
@@ -122,7 +122,48 @@ const LySound = (() => {
   function end() { if (!live()) return; const t = now(); tone(t, 660, 330, 0.6, 'sine', 0.14); }
   function cursor() { if (!live()) return; const t = now(); tone(t, 1500, null, 0.05, 'sine', 0.08); }
 
+
+  // ---- ly0.3 追加 ----
+  // 役物落下「ガシャン」：金属の衝突＋重低音
+  function gashan() {
+    if (!live()) return; const t = now();
+    noise(t, 0.5, 'bandpass', 2400, 0.8, 0.7, 700); tone(t, 110, 40, 0.5, 'sine', 0.7);
+    [1870, 2630, 3410].forEach((f, i) => tone(t + 0.01 * i, f, f * 0.98, 0.7, 'triangle', 0.05));
+    noise(t + 0.18, 0.25, 'highpass', 4000, 0.6, 0.15);
+  }
+  // 先バレのジングル（キャラごとに違う音）
+  function jingle(c) {
+    if (!live()) return; const t = now();
+    if (c === 'chisato' || c === 'chisato_rb') {       // ぽきゅーん：上がって下がる
+      tone(t, 520, 1560, 0.16, 'sine', 0.22); tone(t + 0.16, 1560, 700, 0.35, 'sine', 0.2);
+      [76, 79, 84].forEach((n, i) => tone(t + 0.05 + i * 0.06, NOTE(n), null, 0.25, 'triangle', 0.1));
+      if (c === 'chisato_rb') [88, 91, 96, 100, 103].forEach((n, i) => tone(t + 0.3 + i * 0.05, NOTE(n), null, 0.4, 'sine', 0.1));
+    } else if (c === 'takina') { shot(0.9); tone(t + 0.12, 1760, 2640, 0.18, 'square', 0.07); tone(t + 0.3, 2640, null, 0.3, 'sine', 0.08); }
+    else if (c === 'mizuki') { [[81, 0], [88, 0.14], [85, 0.28]].forEach(([n, d]) => { tone(t + d, NOTE(n), null, 0.5, 'sine', 0.13); tone(t + d, NOTE(n + 12), null, 0.3, 'sine', 0.04); }); }
+    else if (c === 'kurumi') { for (let i = 0; i < 10; i++) tone(t + i * 0.035, 600 + Math.random() * 2400, null, 0.04, 'square', 0.05); [84, 88, 91, 96].forEach((n, i) => tone(t + 0.38 + i * 0.05, NOTE(n), null, 0.3, 'triangle', 0.12)); }
+    else if (c === 'robota') { [880, 660, 1320].forEach((f, i) => tone(t + i * 0.13, f, null, 0.09, 'square', 0.08)); tone(t + 0.42, 440, 1760, 0.25, 'sawtooth', 0.05); }
+    else if (c === 'majima') { tone(t, 98, 62, 1.1, 'sawtooth', 0.12); tone(t, 103, 64, 1.1, 'sawtooth', 0.1); noise(t, 0.9, 'lowpass', 900, 1, 0.2, 200); }
+    else if (c === 'ct') { [[72, 76, 79], [74, 78, 81]].forEach((ch, j) => ch.forEach(n => tone(t + j * 0.18, NOTE(n), null, 0.6, 'triangle', 0.08))); shot(0.7); }
+  }
+  // 真島強襲究極JUDGE：不気味な重低音と鼓動
+  function judge() {
+    if (!live()) return; const t = now();
+    tone(t, 55, 50, 2.2, 'sawtooth', 0.1); tone(t, 58, 52, 2.2, 'sawtooth', 0.08);
+    [0, 0.6, 1.2].forEach(d => { tone(t + d, 70, 40, 0.18, 'sine', 0.5); tone(t + d + 0.2, 65, 38, 0.16, 'sine', 0.35); });
+  }
+  // V入賞の瞬間
+  function vin() { if (!live()) return; const t = now(); tone(t, 1320, null, 0.12, 'square', 0.08); tone(t + 0.1, 1980, null, 0.3, 'sine', 0.12); }
+  // フリーズ：無音のあと高い音
+  function freeze() { if (!live()) return; const t = now() + 0.6; tone(t, 200, 4000, 0.9, 'sine', 0.15); noise(t + 0.8, 0.6, 'highpass', 3000, 0.7, 0.3); }
+  // ラスト10回転のカウント
+  function count10() { if (!live()) return; const t = now(); tone(t, 1050, null, 0.06, 'square', 0.06); }
+  // チンアナゴが光る
+  function chinGlow() { if (!live()) return; const t = now(); for (let i = 0; i < 8; i++) tone(t + i * 0.05, NOTE(84 + (i % 4) * 4), null, 0.25, 'sine', 0.1); }
+  // 押せ!!（ボタン演出の待ち）
+  function pushWait() { if (!live()) return; const t = now(); tone(t, 1320, 1760, 0.1, 'square', 0.07); tone(t + 0.12, 1760, null, 0.1, 'square', 0.07); }
+
   return {
+    gashan, jingle, judge, vin, freeze, count10, chinGlow, pushWait,
     unlock: ensure, stop, tick, shot, reach, hit, chance, pushOk, pushNg, lamp, rushStart, stHit, coin, ud, result, end, cursor,
     get volume() { return vol; }, get muted() { return muted; },
     setVolume(v) { vol = Math.max(0, Math.min(1, +v || 0)); if (bus) bus.gain.value = vol; persist(); },
