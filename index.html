@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="app-version" content="ly0.8">
+<meta name="app-version" content="ly0.9">
 <meta name="theme-color" content="#0a0d1c">
 <title>リコリコ（仮）</title>
 <link rel="icon" href="ly_btn.webp">
@@ -271,7 +271,7 @@
   #result .big { font-size:44px; font-weight:900; margin:6px 0 2px; background:linear-gradient(180deg,#fff7c2,#ffb83a 60%,#e86a0e); -webkit-background-clip:text; background-clip:text; color:transparent; }
   #result .ttl { display:inline-block; margin:6px 0 10px; padding:6px 14px; border-radius:999px; font-weight:900; font-size:14px; color:#1a0d2a; background:linear-gradient(90deg,#ffd54a,#fff1b0); }
   #rsBest { display:none; margin:0 0 8px; font-size:13px; font-weight:900; color:#ffe27a; letter-spacing:.06em; }
-  #rsBadge { display:none; width:46%; margin:0 auto 4px; }
+  #rsBadge { display:none; width:64%; margin:0 auto 4px; }
   #rsHist { display:flex; flex-wrap:wrap; gap:4px; justify-content:center; margin:8px 0 4px; }
   #rsHist span { font-size:11px; font-weight:900; padding:2px 7px; border-radius:999px; background:rgba(0,0,0,.4); border:1px solid rgba(255,255,255,.3); }
   #rsHist span.b { border-color:#ffd54a; color:#ffe48a; } #rsHist span.u { background:linear-gradient(90deg,#ff4f6e,#ffd54a,#59ff8a,#33e1ff,#b46bff); color:#111; border-color:#fff; }
@@ -338,6 +338,16 @@
   @keyframes iwa { 0% { filter:hue-rotate(0deg) saturate(3) brightness(1.4) drop-shadow(0 0 6px #fff); } 100% { filter:hue-rotate(360deg) saturate(3) brightness(1.4) drop-shadow(0 0 6px #fff); } }
   .udh .udBig { position:absolute; left:44%; top:56%; transform:translate(-50%,-50%); display:flex; filter:drop-shadow(0 6px 10px rgba(0,0,0,.7)); }
   .udh .udPlus { position:absolute; left:50%; bottom:4%; width:92%; transform:translateX(-50%); filter:drop-shadow(0 3px 5px rgba(0,0,0,.9)); }
+
+  /* ===== ly0.9 ===== */
+  #specChips { display:none !important; }
+  body.fxbusy #hudLeft, body.fxbusy #lcdStatus { visibility:hidden; }
+  #hudLeft { transform:scale(.8); transform-origin:left top; }
+  #rHud { transform:scale(.9); transform-origin:50% 0; }
+  .pnoise { position:absolute; inset:0; pointer-events:none; opacity:0; transition:opacity .15s; mix-blend-mode:screen;
+    background:repeating-linear-gradient(0deg,rgba(190,70,255,.55) 0 2px,transparent 2px 6px),linear-gradient(90deg,rgba(120,0,255,.3),rgba(255,0,200,.3));
+    animation:pnoise .12s steps(3) infinite; }
+  @keyframes pnoise { 0% { background-position:0 0,0 0; } 100% { background-position:0 18px,40px 0; } }
 </style>
 <script>
 // ★全部の音に共通のイコライザー（ロー・ミッド・ハイ）。どの音もスピーカーへ出る直前にここを通す（リゼロv17.03と同じ作り）
@@ -371,7 +381,7 @@
 <div class="wrap">
   <header id="topBar">
     <img src="title.webp" alt="リコリス・リコイル">
-    <span class="pill" id="verPill">仮版 ly0.8</span><span class="pill test">🧪 テスト中</span>
+    <span class="pill" id="verPill">仮版 ly0.9</span><span class="pill test">🧪 テスト中</span>
     <span class="sp"></span>
     <button class="tb" id="bData">📊 台データ</button>
     <button class="tb dark" id="bSet">⚙️ 設定</button>
@@ -542,7 +552,7 @@
 <div id="result"><div class="card2">
   <h2>ResuLT</h2>
   <div class="big num" id="rsTotal">0</div>
-  <img id="rsBadge" src="badge_6000.webp" alt="">
+  <img id="rsBadge" src="logo_6000gift.webp" alt="">
   <div id="rsBest">★ 自己ベスト更新 ★</div>
   <div id="rsTtl" class="ttl">店長</div>
   <div id="rsHist"></div>
@@ -557,11 +567,11 @@
 
 <div id="toast"></div>
 
-<script src="spec.js?v=8"></script>
-<script src="studio.js?v=8"></script>
-<script src="sound.js?v=8"></script>
-<script src="records.js?v=8"></script>
-<script src="fx.js?v=8"></script>
-<script src="game.js?v=8"></script>
+<script src="spec.js?v=9"></script>
+<script src="studio.js?v=9"></script>
+<script src="sound.js?v=9"></script>
+<script src="records.js?v=9"></script>
+<script src="fx.js?v=9"></script>
+<script src="game.js?v=9"></script>
 </body>
 </html>

@@ -76,7 +76,7 @@ const LySpec = (() => {
   const rushNonChin = SPEC.HIT.PREMIUM + SPEC.HIT.FIRST + SPEC.HIT.LYCORIS * SPEC.CHALLENGE_OK;   // RUSHになる図柄揃い
   const SB = {
     chisato: { name: '千束', r: 0.40, occ: 0.95, elig: h => h.k !== 'CHIN', eligP: nonChin },
-    takina:  { name: 'たきな', r: 0.25, occ: 0.85, elig: h => h.k !== 'CHIN' && h.rush, eligP: rushNonChin },
+    takina:  { name: 'たきな', r: 0.25, occ: 0.80, elig: h => h.k !== 'CHIN' && h.rush, eligP: rushNonChin },
     mizuki:  { name: 'ミズキ', r: 0.15, occ: 0.96, elig: () => true, eligP: 1 },
     kurumi:  { name: 'クルミ', r: 0.99, occ: 0.75, elig: h => h.k !== 'CHIN' && h.rush, eligP: rushNonChin },
     robota:  { name: 'ロボ太', r: 0.15, occ: 0.96, elig: () => true, eligP: 1 },
