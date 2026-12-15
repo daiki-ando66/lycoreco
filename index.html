@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="app-version" content="ly0.5">
+<meta name="app-version" content="ly0.7">
 <meta name="theme-color" content="#0a0d1c">
 <title>リコリコ（仮）</title>
 <link rel="icon" href="ly_btn.webp">
@@ -113,6 +113,9 @@
   #cut .ctxt:not(:empty) { background:linear-gradient(90deg,transparent,rgba(2,3,12,.72) 14%,rgba(2,3,12,.72) 86%,transparent); padding:.12em 0 .18em; left:0; right:0; }
   .wht { background:linear-gradient(180deg,#fff,#e6ecff 60%,#9fb3ff) !important; -webkit-background-clip:text !important; background-clip:text !important; }
   #stNum.inf { font-size:1.2em; }
+  .row .btn.step { flex:0 0 auto; min-width:46px; padding:8px 0; font-size:18px; font-weight:900; }
+  .row .btn.step + input + .v, .row input + .v { flex:1; text-align:center; }
+  #lcdFrame { -webkit-tap-highlight-color:transparent; }
   @keyframes pushBlink { 50% { transform:scale(1.1); } }
   /* 弾痕ランプ・ターゲット */
   #dankon { position:absolute; right:5%; top:35%; width:18cqw; height:18cqw; z-index:11; display:none; pointer-events:none; }
@@ -214,11 +217,12 @@
   #topBar .pill { font-size:9.5px; padding:2px 7px; }
   #topBar .tb { white-space:nowrap; flex:0 0 auto; padding:6px 9px; border-radius:12px; font-weight:900; font-size:12px; color:#fff; border:1px solid #ffb07a; background:linear-gradient(180deg,#ff9a3c,#e8203a); }
   #topBar .tb.dark { border-color:#4a62b8; background:#101a44; }
-  #lcdStatus { position:absolute; left:0; right:0; top:77%; z-index:6; text-align:center; pointer-events:none; }
+  #lcdStatus { position:absolute; left:0; right:0; top:74.5%; z-index:6; text-align:center; pointer-events:none; }
   #lcdStatus b { display:block; font-size:7.5cqw; font-weight:900; color:#fff; filter:drop-shadow(0 2px 3px rgba(0,0,0,.9)); letter-spacing:.04em; }
   #lcdStatus span { display:inline-block; margin-top:.4em; font-size:3.6cqw; font-weight:900; color:#fff; background:rgba(0,0,0,.6); padding:.3em 1em; border-radius:999px; }
-  #lcdStatus .chips { margin-top:.6em; display:flex; justify-content:center; gap:1.5cqw; }
-  #lcdStatus .chips i { font-style:normal; font-size:3.2cqw; font-weight:900; color:#ffe6b0; background:rgba(10,6,20,.75); border:1px solid rgba(255,200,120,.55); padding:.25em .8em; border-radius:999px; }
+  #specChips { position:absolute; top:21%; right:3%; z-index:6; display:flex; flex-direction:column; align-items:flex-end; gap:1.2cqw; pointer-events:none; }
+  body.inRush #specChips { display:none; }
+  #specChips i { font-style:normal; font-size:3.2cqw; font-weight:900; color:#ffe6b0; background:rgba(10,6,20,.75); border:1px solid rgba(255,200,120,.55); padding:.25em .8em; border-radius:999px; }
   #statDash { margin-top:8px; display:grid; grid-template-columns:1fr 1fr; gap:6px; }
   .sc { background:#140f1e; border:1px solid #3a2c55; border-radius:12px; padding:8px 10px; display:flex; justify-content:space-between; align-items:center; gap:6px; }
   .sc i { font-style:normal; font-size:11px; color:#c9b8e8; font-weight:700; white-space:nowrap; }
@@ -278,6 +282,43 @@
            background:#0b1534; border:1px solid #9fc0ff; color:#fff; box-shadow:0 8px 30px rgba(0,0,0,.6); display:none; text-align:center; }
   #newVer { position:fixed; left:0; right:0; top:0; z-index:95; display:none; padding:calc(8px + env(safe-area-inset-top)) 12px 8px; text-align:center; font-size:12.5px; font-weight:900;
             background:linear-gradient(90deg,#c8102e,#1a4fc2); color:#fff; cursor:pointer; }
+
+  /* ===== ly0.7：演出の舞台（fx.js）===== */
+  #fx { position:absolute; inset:0; z-index:11; pointer-events:none; overflow:hidden; }
+  @keyframes fxSpin { to { transform:translate(-50%,-50%) rotate(360deg); } }
+  @keyframes fxRot { to { transform:rotate(360deg); } }
+  @keyframes fxShine { from { background-position:150% 0; } to { background-position:-100% 0; } }
+  .fxspark { background-image:radial-gradient(2px 2px at 12% 22%,#fff,transparent 60%),radial-gradient(1.5px 1.5px at 38% 68%,#fff,transparent 60%),radial-gradient(2.5px 2.5px at 64% 34%,#fff7d1,transparent 60%),radial-gradient(1.5px 1.5px at 82% 80%,#fff,transparent 60%),radial-gradient(2px 2px at 25% 85%,#fff,transparent 60%),radial-gradient(2px 2px at 90% 15%,#fff,transparent 60%); background-size:100% 50%; animation:fxSpark 2.4s linear infinite; mix-blend-mode:screen; }
+  @keyframes fxSpark { from { background-position:0 0; } to { background-position:0 100%; } }
+  .fxrbframe { box-shadow:inset 0 0 0 4px #fff; border:4px solid transparent; border-image:linear-gradient(90deg,#ff4f6e,#ffd54a,#59ff8a,#33e1ff,#b46bff) 1; animation:hueSpin 1.2s linear infinite; }
+  .fxnum { display:inline-flex; align-items:center; height:var(--h); } .fxnum img { height:100%; width:auto; margin-right:var(--g); } .fxnum b { font-size:calc(var(--h) * .8); color:#ffe48a; font-weight:900; }
+  /* ===== RUSH中の上の表示（実機風：左 連チャン・真ん中 残りG・右 TOTAL）===== */
+  #rHud { position:absolute; left:1.5%; right:1.5%; top:20%; height:12cqw; z-index:6; display:none; pointer-events:none; }
+  #rHud > div { position:absolute; top:0; } #rHud > div > img { width:100%; display:block; }
+  #rHud .n { position:absolute; top:50%; transform:translateY(-50%); display:flex; justify-content:center; }
+  #fLyco { left:0; width:23%; } #fLyco .n { left:60%; width:36%; }
+  #fNokori { left:24%; width:38%; } #fNokori .n { left:27%; width:46%; top:48%; }
+  #fTotal { right:0; width:37%; top:1.5cqw !important; } #fTotal .n { left:30%; width:66%; justify-content:flex-end; padding-right:2%; }
+  #fNokori.last .n { animation:lastPulse .5s ease-in-out infinite; }
+  #fNokori .n .inf { font-size:7cqw; font-weight:900; line-height:1; background:linear-gradient(180deg,#fff7c2,#ffcf4a 45%,#e8800e); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  #fNokori.glitch .n { animation:glitch .09s steps(2) infinite; }
+  @keyframes glitch { 0% { transform:translate(-3px,-50%) skewX(12deg); filter:hue-rotate(90deg); } 100% { transform:translate(3px,-50%) skewX(-8deg); filter:hue-rotate(-90deg) brightness(1.6); } }
+  /* ===== 保留（フクロウ）===== */
+  #holds { position:absolute; left:0; right:0; bottom:1.8%; z-index:6; display:flex; justify-content:center; align-items:flex-end; gap:2.2cqw; pointer-events:none; }
+  #holds .hs { width:9.5cqw; height:9.5cqw; display:flex; align-items:flex-end; justify-content:center; }
+  #holds .hs img { width:100%; height:100%; object-fit:contain; filter:drop-shadow(0 2px 3px rgba(0,0,0,.7)); }
+  #holds .hs.sp img { width:135%; height:135%; }
+  #holds .hs:first-of-type { transform:scale(1.12); }
+  #holdPhone { display:none; width:8cqw; margin-right:1cqw; } #holdPhone img { width:100%; filter:drop-shadow(0 0 6px #b46bff); animation:pushBlink .7s ease-in-out infinite; }
+  body.inRush #hist { bottom:15%; } #hist span:nth-last-child(n+9) { display:none; }
+  /* ボタン（PUSH画像）*/
+  #push .pb { width:42cqw; } #push .pb::before { inset:4% 18%; }
+  #push .oshite { display:none; width:62cqw; margin:0 auto -2cqw; filter:drop-shadow(0 3px 6px rgba(0,0,0,.8)); }
+  #push.oshite .oshite { display:block; animation:pushBlink .45s ease-in-out infinite; }
+  #push.takina .pb { width:38cqw; }
+  .reel.lock img { filter:drop-shadow(0 0 6px #ffd54a) drop-shadow(0 0 14px #ffb21e) brightness(1.2); }
+  .reel.lock { animation:lockGlow .5s ease-in-out infinite alternate; } @keyframes lockGlow { to { filter:brightness(1.35); } }
+  body.inChin #holds, body.inChin #specChips { visibility:hidden; }
 </style>
 <script>
 // ★全部の音に共通のイコライザー（ロー・ミッド・ハイ）。どの音もスピーカーへ出る直前にここを通す（リゼロv17.03と同じ作り）
@@ -311,7 +352,7 @@
 <div class="wrap">
   <header id="topBar">
     <img src="title.webp" alt="リコリス・リコイル">
-    <span class="pill" id="verPill">仮版 ly0.5</span><span class="pill test">🧪 テスト中</span>
+    <span class="pill" id="verPill">仮版 ly0.7</span><span class="pill test">🧪 テスト中</span>
     <span class="sp"></span>
     <button class="tb" id="bData">📊 台データ</button>
     <button class="tb dark" id="bSet">⚙️ 設定</button>
@@ -330,20 +371,27 @@
           <div class="reel mid" id="r1"><img alt=""></div>
           <div class="reel" id="r2"><img alt=""></div>
         </div>
-        <div id="lcdStatus"><b id="stTitle">STANDBY</b><span id="stSub">長押しハンドル・オートで開始！</span>
-          <div class="chips"><i>確率 1/259.7</i><i>RUSH突入 50%</i><i>ST 132回</i></div></div>
+        <div id="lcdStatus"><b id="stTitle">STANDBY</b><span id="stSub">長押しハンドル・オートで開始！</span></div>
+        <div id="specChips" class="chips"><i>確率 1/259.7</i><i>RUSH突入 50%</i><i>ST 132回</i></div>
         <div class="hud">
           <span class="tag" id="hudLeft"><span class="num" id="hudSpin">0</span> 回転</span>
           <div id="hudSt"><b class="num" id="stNum">132</b><span>ST残り</span></div>
         </div>
         <div id="rushBox"><span class="rt">右打ち ▶▶</span><div class="tl">TOTAL</div><b class="num" id="totalNum">0</b><i id="hudBonus">BONUS 1</i></div>
         <div id="hist"></div>
+        <div id="rHud">
+          <div id="fLyco"><img src="fr_lyco.webp" alt=""><span class="n" id="nLyco"></span></div>
+          <div id="fNokori"><img src="fr_nokori.webp" alt=""><span class="n" id="nNokori"></span></div>
+          <div id="fTotal"><img src="fr_total.webp" alt=""><span class="n" id="nTotal"></span></div>
+        </div>
+        <div id="holds"><i id="holdPhone"><img src="phone_junbi.webp" alt=""></i><span class="hs"></span><span class="hs"></span><span class="hs"></span><span class="hs"></span></div>
         <div id="reachTxt">リーチ</div>
         <svg id="dankon" viewBox="0 0 100 100"></svg>
         <svg id="target" viewBox="0 0 100 100"></svg>
         <div id="cut"><div class="cbg"></div><img class="cimg" alt=""><div class="ctxt top"></div><div class="ctxt bot"></div></div>
         <div id="banner"><div class="t1"></div><div class="t2"></div><div class="t3"></div></div>
-        <div id="push"><span class="pb"><img src="ly_btn.webp" alt=""></span><b>PUSH!!</b></div>
+        <div id="fx"></div>
+        <div id="push"><img class="oshite" src="t_oshite.webp" alt=""><span class="pb"><img src="t_push.webp" alt=""></span></div>
         <div id="flash"></div>
       </div>
       <div id="yaku"><img class="ct" src="yaku_ct.webp" alt=""><img class="logo" id="yakuLogo" src="yaku_on.webp" alt="役物"></div>
@@ -490,10 +538,11 @@
 
 <div id="toast"></div>
 
-<script src="spec.js?v=5"></script>
-<script src="studio.js?v=5"></script>
-<script src="sound.js?v=5"></script>
-<script src="records.js?v=5"></script>
-<script src="game.js?v=5"></script>
+<script src="spec.js?v=7"></script>
+<script src="studio.js?v=7"></script>
+<script src="sound.js?v=7"></script>
+<script src="records.js?v=7"></script>
+<script src="fx.js?v=7"></script>
+<script src="game.js?v=7"></script>
 </body>
 </html>

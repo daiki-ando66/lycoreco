@@ -178,8 +178,18 @@ const LySound = (() => {
   const alarm = () => { if (live()) rz('playOchiburu', true); };
   const kyuin = () => { if (live()) rz('playKyuin'); };
   const crack = () => { if (live()) rz('playCrackNoise'); };
+  // ---- ly0.7 追加 ----
+  const slash = () => { if (live()) rz('playSlash'); };
+  const siren = () => { if (live()) rz('playWhaleSiren'); };
+  const restart = () => { if (live()) rz('playReStart'); };
+  const fanfare = () => { if (live() && !rz('play6000Fanfare')) ud(); };
+  const pokyun = (rb = false) => { if (live()) rz('playPokyun', rb); };
+  // カウントダウンの「ピッ」（最後は高く）
+  function beep(last = false) { if (!live()) return; const t = now(); tone(t, last ? 1760 : 1175, null, last ? 0.32 : 0.14, 'square', 0.12); tone(t, last ? 880 : 587, null, last ? 0.32 : 0.14, 'sine', 0.1); }
+  // 保留が変わる「キュイン」（色で高さを変える）
+  function holdUp(col) { if (!live()) return; const t = now(); const f = { blue: 880, green: 1047, red: 1319, gold: 1568, sp: 1976 }[col] || 880; tone(t, f * .5, f, 0.16, 'square', 0.08); tone(t + 0.14, f, null, 0.22, 'triangle', 0.12); if (col === 'gold' || col === 'sp') { const k = rz('playKyuin'); } }
   return {
-    j3000, puchun, heart, alarm, kyuin, crack,
+    j3000, puchun, heart, alarm, kyuin, crack, slash, siren, restart, fanfare, pokyun, beep, holdUp,
     gashan, jingle, judge, vin, freeze, count10, chinGlow, pushWait,
     unlock: ensure, stop, tick, shot, reach, hit, chance, pushOk, pushNg, lamp, rushStart, stHit, coin, ud, result, end, cursor,
     get volume() { return vol; }, get muted() { return muted; },
