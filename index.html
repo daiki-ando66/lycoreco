@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="app-version" content="ly0.7">
+<meta name="app-version" content="ly0.8">
 <meta name="theme-color" content="#0a0d1c">
 <title>リコリコ（仮）</title>
 <link rel="icon" href="ly_btn.webp">
@@ -297,8 +297,8 @@
   #rHud > div { position:absolute; top:0; } #rHud > div > img { width:100%; display:block; }
   #rHud .n { position:absolute; top:50%; transform:translateY(-50%); display:flex; justify-content:center; }
   #fLyco { left:0; width:23%; } #fLyco .n { left:60%; width:36%; }
-  #fNokori { left:24%; width:38%; } #fNokori .n { left:27%; width:46%; top:48%; }
-  #fTotal { right:0; width:37%; top:1.5cqw !important; } #fTotal .n { left:30%; width:66%; justify-content:flex-end; padding-right:2%; }
+  #fNokori { left:24%; width:38%; } #fNokori .n { left:33%; width:34%; top:51%; }
+  #fTotal { right:0; width:37%; top:1.5cqw !important; } #fTotal .n { left:29%; width:63%; top:51%; justify-content:center; }
   #fNokori.last .n { animation:lastPulse .5s ease-in-out infinite; }
   #fNokori .n .inf { font-size:7cqw; font-weight:900; line-height:1; background:linear-gradient(180deg,#fff7c2,#ffcf4a 45%,#e8800e); -webkit-background-clip:text; background-clip:text; color:transparent; }
   #fNokori.glitch .n { animation:glitch .09s steps(2) infinite; }
@@ -319,6 +319,25 @@
   .reel.lock img { filter:drop-shadow(0 0 6px #ffd54a) drop-shadow(0 0 14px #ffb21e) brightness(1.2); }
   .reel.lock { animation:lockGlow .5s ease-in-out infinite alternate; } @keyframes lockGlow { to { filter:brightness(1.35); } }
   body.inChin #holds, body.inChin #specChips { visibility:hidden; }
+
+  /* ===== ly0.8 ===== */
+  body.fxbusy #holds, body.fxbusy #rHud, body.fxbusy #hist, body.fxbusy #specChips { visibility:hidden; }
+  .hueAnim { animation:hueAnim 1.1s linear infinite; } @keyframes hueAnim { from { filter:hue-rotate(0deg) saturate(2.2) brightness(1.15); } to { filter:hue-rotate(360deg) saturate(2.2) brightness(1.15); } }
+  .udh { position:absolute; inset:0; pointer-events:none; }
+  .udh .udLyco { position:absolute; left:2%; top:19%; width:24%; } .udh .udLyco > img { width:100%; display:block; }
+  .udh .udLyco .n { position:absolute; left:60%; width:36%; top:50%; transform:translateY(-50%); display:flex; justify-content:center; }
+  .udh .udCnt { position:absolute; left:3%; top:31%; display:flex; filter:drop-shadow(0 2px 3px rgba(0,0,0,.9)); }
+  .udh .udTot { position:absolute; right:3%; top:20.5%; display:flex; flex-direction:column; align-items:flex-end; gap:.8cqw; filter:drop-shadow(0 2px 3px rgba(0,0,0,.9)); }
+  .udh .udTot > img { width:17cqw; } .udh .udTot .n { display:flex; }
+  .udh .udIcons { position:absolute; right:2.5%; top:35%; width:20cqw; display:grid; grid-template-columns:1fr 1fr; gap:1.2cqw 1cqw; }
+  .udh .udIcons img { width:100%; transition:opacity .2s, transform .2s; filter:drop-shadow(0 2px 3px rgba(0,0,0,.8)); }
+  .udh .udIcons.bullet img { transform:rotate(-35deg); }
+  .udh .udIcons.dango img { transform:rotate(10deg); }
+  .udh .udIcons img.gone { opacity:.12; transform:rotate(-35deg) translateX(30%); }
+  .udh .udIcons img.iwa { animation:iwa .5s linear infinite; }
+  @keyframes iwa { 0% { filter:hue-rotate(0deg) saturate(3) brightness(1.4) drop-shadow(0 0 6px #fff); } 100% { filter:hue-rotate(360deg) saturate(3) brightness(1.4) drop-shadow(0 0 6px #fff); } }
+  .udh .udBig { position:absolute; left:44%; top:56%; transform:translate(-50%,-50%); display:flex; filter:drop-shadow(0 6px 10px rgba(0,0,0,.7)); }
+  .udh .udPlus { position:absolute; left:50%; bottom:4%; width:92%; transform:translateX(-50%); filter:drop-shadow(0 3px 5px rgba(0,0,0,.9)); }
 </style>
 <script>
 // ★全部の音に共通のイコライザー（ロー・ミッド・ハイ）。どの音もスピーカーへ出る直前にここを通す（リゼロv17.03と同じ作り）
@@ -352,7 +371,7 @@
 <div class="wrap">
   <header id="topBar">
     <img src="title.webp" alt="リコリス・リコイル">
-    <span class="pill" id="verPill">仮版 ly0.7</span><span class="pill test">🧪 テスト中</span>
+    <span class="pill" id="verPill">仮版 ly0.8</span><span class="pill test">🧪 テスト中</span>
     <span class="sp"></span>
     <button class="tb" id="bData">📊 台データ</button>
     <button class="tb dark" id="bSet">⚙️ 設定</button>
@@ -538,11 +557,11 @@
 
 <div id="toast"></div>
 
-<script src="spec.js?v=7"></script>
-<script src="studio.js?v=7"></script>
-<script src="sound.js?v=7"></script>
-<script src="records.js?v=7"></script>
-<script src="fx.js?v=7"></script>
-<script src="game.js?v=7"></script>
+<script src="spec.js?v=8"></script>
+<script src="studio.js?v=8"></script>
+<script src="sound.js?v=8"></script>
+<script src="records.js?v=8"></script>
+<script src="fx.js?v=8"></script>
+<script src="game.js?v=8"></script>
 </body>
 </html>
