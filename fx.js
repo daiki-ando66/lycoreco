@@ -36,16 +36,16 @@ const Fx = (() => {
     if (o.wide) { div(s, `position:absolute;inset:-6%;background:url(${o.wide}.webp) center/cover;filter:blur(14px) brightness(.55) saturate(1.3);`);
       const wi = document.createElement('img'); wi.src = o.wide + '.webp'; wi.alt = ''; wi.style.cssText = `position:absolute;left:0;width:100%;top:${o.wideTop || '50%'};transform:translateY(-50%);box-shadow:0 0 30px rgba(0,0,0,.6);`; s.appendChild(wi); }
     if (o.blur && src) div(s, `position:absolute;inset:-10%;background:url(${src}) center/cover;filter:blur(16px) brightness(.5) saturate(1.4);`);
-    if (o.rays !== false && !(o.bgimg || o.wide) || o.rays === true) div(s, `position:absolute;left:50%;top:${o.y || '59%'};width:240%;aspect-ratio:1;transform:translate(-50%,-50%);background:repeating-conic-gradient(${RAY[bg] || RAY.dark} 0 6deg,transparent 6deg 18deg);animation:fxSpin ${o.raySpeed || 9}s linear infinite;mix-blend-mode:screen;`, 'fxray');
+    if (o.rays === true) div(s, `position:absolute;left:50%;top:${o.y || '59%'};width:240%;aspect-ratio:1;transform:translate(-50%,-50%);background:repeating-conic-gradient(${RAY[bg] || RAY.dark} 0 6deg,transparent 6deg 18deg);animation:fxSpin ${o.raySpeed || 9}s linear infinite;mix-blend-mode:screen;`, 'fxray');
     if (!(o.bgimg || o.wide) || o.halo) div(s, `position:absolute;left:50%;top:${o.y || '59%'};width:120%;aspect-ratio:1;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(255,255,255,${o.halo || .55}),transparent 70%);mix-blend-mode:screen;`);
     let img = null;
     if (src) {
       img = document.createElement('img'); img.src = src; img.alt = '';
-      img.style.cssText = `position:absolute;left:50%;top:${o.y || '59%'};width:${o.w || '86%'};transform:translate(-50%,-50%);filter:drop-shadow(0 6px 16px rgba(0,0,0,.6));`;
+      img.style.cssText = `position:absolute;left:50%;top:${o.y || '62%'};width:${o.w || '86%'};transform:translate(-50%,-50%);filter:drop-shadow(0 6px 16px rgba(0,0,0,.6));`;
       if (o.cover) img.style.cssText = `position:absolute;left:0;top:${o.top || '0'};width:100%;height:${o.h || '100%'};object-fit:cover;`;
       s.appendChild(img);
     }
-    if (o.sparkle !== false && !(o.bgimg || o.wide) || o.sparkle === true) div(s, 'position:absolute;inset:0;pointer-events:none;', 'fxspark');
+    if (o.sparkle === true) div(s, 'position:absolute;inset:0;pointer-events:none;', 'fxspark');
     if (o.frame === 'rainbow') div(s, 'position:absolute;inset:0;pointer-events:none;', 'fxrbframe');
     if (o.frame === 'gold') div(s, 'position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 0 4px #ffd54a,inset 0 0 26px 8px rgba(255,200,60,.8);');
     s.animate([{ opacity: 0 }, { opacity: 1 }], { duration: o.fadeIn || 160, fill: 'forwards' });
@@ -75,13 +75,12 @@ const Fx = (() => {
     sh.style.cssText = `position:absolute;left:${r.left - pr.left}px;top:${r.top - pr.top}px;width:${r.width}px;height:${r.height}px;pointer-events:none;mix-blend-mode:screen;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.95) 50%,transparent 60%);background-size:250% 100%;animation:fxShine 1.6s linear infinite;-webkit-mask:url(${el.src}) center/contain no-repeat;mask:url(${el.src}) center/contain no-repeat;`;
     el.parentElement.appendChild(sh);
   }
-  // 衝撃：白フラッシュ＋揺れ＋光の粒
+  // 衝撃：白フラッシュ＋揺れ（ly1.0：光の粒はなし）
   function impact({ color = '#fff', px = 9, n = 70 } = {}) {
     const f = div(root(), `position:absolute;inset:0;background:${color};pointer-events:none;z-index:30;`);
     f.animate([{ opacity: .92 }, { opacity: 0 }], { duration: 520, easing: 'ease-out', fill: 'forwards' }); setTimeout(() => f.remove(), 560);
     const fr = $('lcdFrame');
     fr.animate([{ transform: 'translate(0,0)' }, { transform: `translate(${px}px,${-px / 2}px)` }, { transform: `translate(${-px}px,${px / 2}px)` }, { transform: `translate(${px / 2}px,${px / 3}px)` }, { transform: 'translate(0,0)' }], { duration: 300 });
-    try { Stage.burst(n); } catch (e) {}
   }
   // 暗転→無音の静止。真ん中に金の線が走る
   async function dark(ms = 900, { beam = true, fade = 260 } = {}) {
