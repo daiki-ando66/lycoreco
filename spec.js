@@ -140,7 +140,7 @@ const LySpec = (() => {
   function drawRushHit(mode, rnd, f = {}, custom = 'def') {
     const o = { mode }, RT = ROUTES[custom] || ROUTES.def;
     if (mode === 'A') {
-      o.kind = 'A'; o.route = f.route || (rnd() < 0.06 ? 'walnut_ng' : 'plain');      // 750 で銃撃を外す（ガセ）（仮）
+      o.kind = 'A'; o.route = f.route || (rnd() < 0.02 ? 'walnut_ng' : 'plain');      // 750 で銃撃を外す（ガセ）。ly1.5：6%→2%
       o.next = rnd() < SPEC.A_TO_B ? 'B' : 'A';
     } else {
       o.kind = (f.six != null ? f.six : rnd() < SPEC.B_6000) ? 'UD' : 'B3000';
@@ -170,7 +170,7 @@ const LySpec = (() => {
   function pickLamp(mode, rnd) {
     const r = rnd();
     if (mode === 'B') return r < 0.07 ? 'rainbow' : r < 0.35 ? 'red' : r < 0.70 ? 'green' : 'blue';
-    return r < 0.08 ? 'red' : r < 0.30 ? 'green' : 'blue';
+    return r < 0.30 ? 'green' : 'blue';                                   // ly1.5：赤はモードBの時だけ（赤＝B濃厚・虹＝B確定）
   }
 
   // ---- 真島強襲究極JUDGE のチャンスアップ（見せ方だけ・仮）：数字の色 白＜赤＜金＜虹、ボタン 通常＜金＜虹。虹はどちらも UD 濃厚 ----

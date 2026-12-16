@@ -36,21 +36,21 @@ const Fx = (() => {
     if (o.wide) { div(s, `position:absolute;inset:-6%;background:url(${o.wide}.webp) center/cover;filter:blur(14px) brightness(.55) saturate(1.3);`);
       const wi = document.createElement('img'); wi.src = o.wide + '.webp'; wi.alt = ''; wi.style.cssText = `position:absolute;left:0;width:100%;top:${o.wideTop || '50%'};transform:translateY(-50%);box-shadow:0 0 30px rgba(0,0,0,.6);`; s.appendChild(wi); }
     if (o.blur && src) div(s, `position:absolute;inset:-10%;background:url(${src}) center/cover;filter:blur(16px) brightness(.5) saturate(1.4);`);
-    if (o.rays === true) div(s, `position:absolute;left:50%;top:${o.y || '59%'};width:240%;aspect-ratio:1;transform:translate(-50%,-50%);background:repeating-conic-gradient(${RAY[bg] || RAY.dark} 0 6deg,transparent 6deg 18deg);animation:fxSpin ${o.raySpeed || 9}s linear infinite;mix-blend-mode:screen;`, 'fxray');
-    if (!(o.bgimg || o.wide) || o.halo) div(s, `position:absolute;left:50%;top:${o.y || '59%'};width:120%;aspect-ratio:1;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(255,255,255,${o.halo || .55}),transparent 70%);mix-blend-mode:screen;`);
+    if (o.rays === true) div(s, `position:absolute;left:50%;top:${o.y || '57%'};width:240%;aspect-ratio:1;transform:translate(-50%,-50%);background:repeating-conic-gradient(${RAY[bg] || RAY.dark} 0 6deg,transparent 6deg 18deg);animation:fxSpin ${o.raySpeed || 9}s linear infinite;mix-blend-mode:screen;`, 'fxray');
+    if ((!(o.bgimg || o.wide) && o.halo !== false) || (o.halo && o.halo !== false)) div(s, `position:absolute;left:50%;top:${o.y || '57%'};width:120%;aspect-ratio:1;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(255,255,255,${o.halo || .55}),transparent 70%);mix-blend-mode:screen;`);
     let img = null;
     if (src) {
       img = document.createElement('img'); img.src = src; img.alt = '';
-      img.style.cssText = `position:absolute;left:50%;top:${o.y || '62%'};width:${o.w || '86%'};transform:translate(-50%,-50%);filter:drop-shadow(0 6px 16px rgba(0,0,0,.6));`;
+      img.style.cssText = `position:absolute;left:50%;top:${o.y || '58%'};width:${o.w || '86%'};transform:translate(-50%,-50%);filter:drop-shadow(0 6px 16px rgba(0,0,0,.6));`;
       if (o.cover) img.style.cssText = `position:absolute;left:0;top:${o.top || '0'};width:100%;height:${o.h || '100%'};object-fit:cover;`;
       s.appendChild(img);
     }
     if (o.sparkle === true) div(s, 'position:absolute;inset:0;pointer-events:none;', 'fxspark');
     if (o.frame === 'rainbow') div(s, 'position:absolute;inset:0;pointer-events:none;', 'fxrbframe');
     if (o.frame === 'gold') div(s, 'position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 0 4px #ffd54a,inset 0 0 26px 8px rgba(255,200,60,.8);');
-    s.animate([{ opacity: 0 }, { opacity: 1 }], { duration: o.fadeIn || 160, fill: 'forwards' });
+    s.animate([{ opacity: 0 }, { opacity: 1 }], { duration: o.fadeIn || 110, fill: 'forwards' });   // ly1.5：切り替えを速く（前の場面が残って見えないように）
     return { el: s, img, add(srcAdd, css) { const i = document.createElement('img'); i.src = srcAdd; i.alt = ''; i.style.cssText = 'position:absolute;left:50%;transform:translate(-50%,-50%);filter:drop-shadow(0 4px 10px rgba(0,0,0,.7));' + (css || ''); s.appendChild(i); return i; },
-      async out(ms = 220) { s.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, fill: 'forwards' }); await wait(ms); s.remove(); },
+      async out(ms = 150) { s.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, fill: 'forwards' }); await wait(ms); s.remove(); },
       clear() { s.remove(); } };
   }
   // 叩きつけ（大きく明るい状態から、少し縮んで止まる）
