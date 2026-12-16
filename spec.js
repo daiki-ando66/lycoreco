@@ -78,7 +78,7 @@ const LySpec = (() => {
     chisato: { name: '千束', r: 0.40, occ: 0.95, elig: h => h.k !== 'CHIN', eligP: nonChin },
     takina:  { name: 'たきな', r: 0.25, occ: 0.85, elig: h => h.k !== 'CHIN' && h.rush, eligP: rushNonChin },
     mizuki:  { name: 'ミズキ', r: 0.15, occ: 0.96, elig: () => true, eligP: 1 },
-    kurumi:  { name: 'クルミ', r: 0.99, occ: 0.75, elig: h => h.k !== 'CHIN' && h.rush, eligP: rushNonChin },
+    kurumi:  { name: 'クルミ', r: 1.00, occ: 0.75, elig: h => h.k !== 'CHIN' && h.rush, eligP: rushNonChin },
     robota:  { name: 'ロボ太', r: 0.15, occ: 0.96, elig: () => true, eligP: 1 },
     majima:  { name: '真島', r: 0.40, occ: 0.95, elig: h => h.k !== 'CHIN', eligP: nonChin, hidden: true },
     ct:      { name: '千束&たきな', r: 1.00, occ: 0.91, elig: () => true, eligP: 1, hidden: true }
@@ -110,13 +110,11 @@ const LySpec = (() => {
   //   見せ方（UDのとき）：そのまま／3000→6000煽り成功／3000→真島強襲究極JUDGE成功／750→ウォールナット銃撃成功／V入賞チンアナゴフリーズ
   //   告知カスタム（実機：デフォルト／告知アップ／ひっそり／一撃入魂／究極真島）ごとに見せ方の割合を変える（すべて仮）
   //   latent＝上乗せ潜伏：JUDGE では 3000 に見せて、残り 3000＋上乗せ を隠す（あとで発覚）。払う合計は UD と同じ
-  const ROUTES = {
-    def:    { ud: [['direct', .25], ['six_ok', .22], ['judge_ok', .22], ['walnut', .10], ['freeze', .06], ['latent', .15]], b3: [['plain', .55], ['six_ng', .25], ['judge_ng', .20]] },
-    up:     { ud: [['direct', .08], ['six_ok', .30], ['judge_ok', .30], ['walnut', .14], ['freeze', .06], ['latent', .12]], b3: [['plain', .30], ['six_ng', .40], ['judge_ng', .30]] },
-    quiet:  { ud: [['direct', .70], ['six_ok', .10], ['judge_ok', .08], ['walnut', .04], ['freeze', .03], ['latent', .05]], b3: [['plain', .85], ['six_ng', .10], ['judge_ng', .05]] },
-    ikkei:  { ud: [['direct', .25], ['six_ok', .22], ['judge_ok', .22], ['walnut', .10], ['freeze', .06], ['latent', .15]], b3: [['plain', .55], ['six_ng', .25], ['judge_ng', .20]] },
-    majima: { ud: [['judge_ok', .45], ['latent', .50], ['freeze', .05]], b3: [['judge_ng', .95], ['plain', .05]] }
-  };
+  // ly1.1：カスタムはなくしてデフォルト1本。3000BONUSは「3000or6000の煽り → 外れたら まれに16〜17Rでノイズ → 真島強襲究極JUDGE（成功は半々）」の1本の流れ
+  //   JUDGE は 3000以上の当たりの約1割で出て、成功は約半分（judge_ok .5×.10 ＝ judge_ng .5×.10）
+  const DEF = { ud: [['direct', .25], ['six_ok', .37], ['judge_ok', .10], ['walnut', .10], ['freeze', .06], ['latent', .12]], b3: [['plain', .40], ['six_ng', .50], ['judge_ng', .10]] };
+  const ROUTES = { def: DEF };
+
   const ROUTE_UD = ROUTES.def.ud, ROUTE_3000 = ROUTES.def.b3;
   const pickRoute = (list, rnd) => list[pickIdx(list.map(x => x[1]), rnd)][0];
   function drawRushHit(mode, rnd, f = {}, custom = 'def') {

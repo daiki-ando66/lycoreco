@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="app-version" content="ly1.0">
+<meta name="app-version" content="ly1.1">
 <meta name="theme-color" content="#0a0d1c">
 <title>リコリコ（仮）</title>
 <link rel="icon" href="ly_btn.webp">
@@ -31,6 +31,7 @@
   .cab.lp-blue .led { background:#2f7bff; box-shadow:0 0 14px 3px #2f7bff; }
   .cab.lp-green .led { background:#2fe06a; box-shadow:0 0 14px 3px #2fe06a; }
   .cab.lp-red .led { background:#ff3355; box-shadow:0 0 16px 4px #ff3355; }
+  .cab.lpoff .led { opacity:.06 !important; box-shadow:none !important; animation:none !important; }
   .cab.lp-rb .led, .cab.hitrb .led { background:linear-gradient(180deg,#ff4f6e,#ffd54a,#59ff8a,#33e1ff,#b46bff,#ff4f6e); background-size:100% 300%; animation:rbRun .5s linear infinite; box-shadow:0 0 16px 4px rgba(255,255,255,.6); }
   @keyframes rbRun { to { background-position:0 300%; } }
   .cabTop { display:flex; align-items:center; justify-content:space-between; gap:6px; padding:0 4px 6px; }
@@ -381,7 +382,7 @@
 <div class="wrap">
   <header id="topBar">
     <img src="title.webp" alt="リコリス・リコイル">
-    <span class="pill" id="verPill">仮版 ly1.0</span><span class="pill test">🧪 テスト中</span>
+    <span class="pill" id="verPill">仮版 ly1.1</span><span class="pill test">🧪 テスト中</span>
     <span class="sp"></span>
     <button class="tb" id="bData">📊 台データ</button>
     <button class="tb dark" id="bSet">⚙️ 設定</button>
@@ -495,11 +496,6 @@
     <p class="small" id="sbNote"></p>
   </div>
 
-  <div class="set">
-    <h4>💥 RUSH中の当たりの見せ方（告知カスタム）</h4>
-    <div class="row"><select id="udSel" style="flex:1"></select></div>
-    <p class="small" id="udNote"></p>
-  </div>
 
   <div class="set">
     <h4>🔊 音</h4>
@@ -568,11 +564,11 @@
 
 <div id="toast"></div>
 
-<script src="spec.js?v=10"></script>
-<script src="studio.js?v=10"></script>
-<script src="sound.js?v=10"></script>
-<script src="records.js?v=10"></script>
-<script src="fx.js?v=10"></script>
-<script src="game.js?v=10"></script>
+<script src="spec.js?v=11"></script>
+<script src="studio.js?v=11"></script>
+<script src="sound.js?v=11"></script>
+<script src="records.js?v=11"></script>
+<script src="fx.js?v=11"></script>
+<script src="game.js?v=11"></script>
 </body>
 </html>
