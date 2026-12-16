@@ -56,10 +56,12 @@ const Fx = (() => {
   // 叩きつけ（大きく明るい状態から、少し縮んで止まる）
   function slam(el, ms = 520, from = 1.7) {
     if (!el) return;
-    el.animate([{ transform: `translate(-50%,-50%) scale(${from})`, filter: 'brightness(2.6) saturate(1.5)', opacity: 0 },
-      { transform: 'translate(-50%,-50%) scale(.95)', filter: 'brightness(1.4)', opacity: 1, offset: .35 },
-      { transform: 'translate(-50%,-50%) scale(1.03)', filter: 'brightness(1.1)', offset: .6 },
-      { transform: 'translate(-50%,-50%) scale(1)', filter: 'brightness(1)', opacity: 1 }], { duration: ms, easing: 'cubic-bezier(.2,.9,.2,1)', fill: 'forwards' });
+    // ly1.3：形（transform）だけ最後の状態を保つ。明るさ（filter）は保たない（光るロゴのエフェクトを邪魔しないため）
+    el.animate([{ transform: `translate(-50%,-50%) scale(${from})`, opacity: 0 },
+      { transform: 'translate(-50%,-50%) scale(.95)', opacity: 1, offset: .35 },
+      { transform: 'translate(-50%,-50%) scale(1.03)', offset: .6 },
+      { transform: 'translate(-50%,-50%) scale(1)', opacity: 1 }], { duration: ms, easing: 'cubic-bezier(.2,.9,.2,1)', fill: 'forwards' });
+    el.animate([{ filter: 'brightness(2.6) saturate(1.5)' }, { filter: 'brightness(1.4)', offset: .35 }, { filter: 'brightness(1.1)', offset: .6 }, { filter: 'brightness(1)' }], { duration: ms, easing: 'cubic-bezier(.2,.9,.2,1)' });
   }
   // 横からスライドして止まる
   function slide(el, ms = 420, dir = 1) {
@@ -94,7 +96,7 @@ const Fx = (() => {
   }
   // 数字（画像）：set = 'gd'（金）・'rd'（虹）。h = 高さ（cqw）
   function num(n, set = 'gd', h = 9, gap = -.08) {
-    const s = String(n); return `<span class="fxnum" style="--h:${h}cqw;--g:${gap}em">${[...s].map(ch => /\d/.test(ch) ? `<img src="${set}${ch}.webp" alt="${ch}">` : `<b>${ch}</b>`).join('')}</span>`;
+    const s = String(n).replace(/,/g, ''); /* ly1.3：画像の数字にコンマは入れない */ return `<span class="fxnum" style="--h:${h}cqw;--g:${gap}em">${[...s].map(ch => /\d/.test(ch) ? `<img src="${set}${ch}.webp" alt="${ch}">` : `<b>${ch}</b>`).join('')}</span>`;
   }
   // 小さいアイコンをポンと出す（位置は % 指定）
   function pop(src, { x = 50, y = 50, w = 26, ms = 900, glow = '#fff', keep = false } = {}) {
@@ -107,6 +109,15 @@ const Fx = (() => {
   }
   // 場面と場面のすき間で、うしろのRUSH画面が見えないように黒を敷く（clearAll で消える）
   function base() { const r = root(); if (r && !r.querySelector('.fxbase')) { const d = document.createElement('div'); d.className = 'fxbase'; d.style.cssText = 'position:absolute;inset:0;background:#000;'; r.insertBefore(d, r.firstChild); } }
+  // ly1.3：光るロゴ（画像単位）。この一覧の画像は、どこに出しても自動で光る（輪郭がふわっと光って、ときどきキラッ）
+  const SHINE = /(?:^|\/)(logo_3000|logo_6000|logo_6000gift|logo_p3000|num3000_rb|logo_ud|logo_udget|badge_6000|t_total9000|logo_spbonus|logo_rush)\.webp/;
+  const mark = (el) => { if (el && el.tagName === 'IMG') el.classList.toggle('shine', SHINE.test(el.getAttribute('src') || '')); };
+  try {
+    new MutationObserver((ms) => { for (const m of ms) {
+      if (m.type === 'attributes') mark(m.target);
+      else m.addedNodes.forEach(n => { if (n.nodeType !== 1) return; mark(n); n.querySelectorAll && n.querySelectorAll('img').forEach(mark); });
+    } }).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['src'] });
+  } catch (e) {}
   function clearAll() { const r = root(); if (r) r.innerHTML = ''; }
   function vibe(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
   return { base, scene, slam, slide, reveal, impact, dark, num, pop, clearAll, vibe, wait };

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="app-version" content="ly1.1">
+<meta name="app-version" content="ly1.3">
 <meta name="theme-color" content="#0a0d1c">
 <title>リコリコ（仮）</title>
 <link rel="icon" href="ly_btn.webp">
@@ -31,6 +31,16 @@
   .cab.lp-blue .led { background:#2f7bff; box-shadow:0 0 14px 3px #2f7bff; }
   .cab.lp-green .led { background:#2fe06a; box-shadow:0 0 14px 3px #2fe06a; }
   .cab.lp-red .led { background:#ff3355; box-shadow:0 0 16px 4px #ff3355; }
+  /* ly1.3：突発の「間」：液晶の動きを一瞬止める */
+  body.frz #lcd *, body.frz #lcd { animation-play-state: paused !important; }
+  /* ly1.3：光るロゴ（画像単位） */
+  img.shine { animation: shineGlow 2.2s ease-in-out infinite; }
+  @keyframes shineGlow {
+    0%, 60%, 100% { filter: drop-shadow(0 0 4px rgba(255,236,170,.55)) drop-shadow(0 4px 10px rgba(0,0,0,.55)) brightness(1); }
+    30% { filter: drop-shadow(0 0 12px rgba(255,248,210,.9)) drop-shadow(0 0 24px rgba(255,200,70,.55)) brightness(1.08); }
+    72% { filter: drop-shadow(0 0 18px #fff) drop-shadow(0 0 34px rgba(255,220,120,.85)) brightness(1.45); }
+    80% { filter: drop-shadow(0 0 6px rgba(255,236,170,.6)) drop-shadow(0 4px 10px rgba(0,0,0,.55)) brightness(1); }
+  }
   .cab.lpoff .led { opacity:.06 !important; box-shadow:none !important; animation:none !important; }
   .cab.lp-rb .led, .cab.hitrb .led { background:linear-gradient(180deg,#ff4f6e,#ffd54a,#59ff8a,#33e1ff,#b46bff,#ff4f6e); background-size:100% 300%; animation:rbRun .5s linear infinite; box-shadow:0 0 16px 4px rgba(255,255,255,.6); }
   @keyframes rbRun { to { background-position:0 300%; } }
@@ -263,6 +273,12 @@
   .tsec { margin-top:10px; font-size:11px; font-weight:900; color:#ffd88a; }
   .tg { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-top:5px; }
   .tg .btn { padding:9px 4px; font-size:11.5px; }
+  .ttabs { display:flex; flex-wrap:wrap; gap:5px; margin-top:8px; }
+  .ttabs .btn { padding:7px 9px; font-size:11.5px; } .ttabs .btn small { opacity:.75; font-weight:700; }
+  .ttabs .btn.on { background:linear-gradient(180deg,#ffd88a,#e0a000); color:#2a1600; }
+  .tg2 { display:grid; grid-template-columns:repeat(2,1fr); gap:6px; margin-top:8px; }
+  .tg2 .btn { padding:10px 6px; font-size:12.5px; text-align:left; }
+  .tg2 .btn.seen { opacity:.62; }
 
   /* リザルト */
   #result { position:fixed; inset:0; z-index:70; display:none; align-items:center; justify-content:center; background:rgba(3,2,10,.82); padding:16px; }
@@ -382,7 +398,7 @@
 <div class="wrap">
   <header id="topBar">
     <img src="title.webp" alt="リコリス・リコイル">
-    <span class="pill" id="verPill">仮版 ly1.1</span><span class="pill test">🧪 テスト中</span>
+    <span class="pill" id="verPill">仮版 ly1.3</span><span class="pill test">🧪 テスト中</span>
     <span class="sp"></span>
     <button class="tb" id="bData">📊 台データ</button>
     <button class="tb dark" id="bSet">⚙️ 設定</button>
@@ -532,7 +548,7 @@
 
   <div class="set">
     <h4>🧪 演出を見る（テスト）</h4>
-    <p class="small" style="margin-top:0">見たい演出のボタンを押すと、すぐにその演出が始まります。テスト中は記録されず、終わると元の状態に戻ります。</p>
+    <p class="small" style="margin-top:0">ボタンを押すと、その演出が始まります（演出中なら終わったあとに始まります）。テスト中は記録されず、終わると元の状態に戻ります。</p>
     <div class="btns" style="margin-top:6px"><button class="btn green" id="bTest">🧪 テストを終わる（元に戻す）</button><button class="btn" id="bAutoPush">PUSH自動：OFF</button></div>
     <div id="testBox"></div>
   </div>
@@ -564,11 +580,11 @@
 
 <div id="toast"></div>
 
-<script src="spec.js?v=11"></script>
-<script src="studio.js?v=11"></script>
-<script src="sound.js?v=11"></script>
-<script src="records.js?v=11"></script>
-<script src="fx.js?v=11"></script>
-<script src="game.js?v=11"></script>
+<script src="spec.js?v=13"></script>
+<script src="studio.js?v=13"></script>
+<script src="sound.js?v=13"></script>
+<script src="records.js?v=13"></script>
+<script src="fx.js?v=13"></script>
+<script src="game.js?v=13"></script>
 </body>
 </html>

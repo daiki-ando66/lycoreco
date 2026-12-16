@@ -120,6 +120,13 @@ const LySound = (() => {
     [72, 76, 79, 84].forEach((n, i) => tone(t + 0.45 + i * 0.06, NOTE(n), null, 0.4, 'triangle', 0.15));
     coin(10);
   }
+  // ly1.3：キラキラ（クルミのスーツケース・光る魚など。派手すぎない）
+  function kira() { if (!live()) return; const t = now(); [96, 100, 103, 108, 103, 108, 112].forEach((n, i) => tone(t + i * 0.065, NOTE(n), null, 0.28, 'sine', 0.06)); noise(t, 0.5, 'highpass', 7000, 0.5, 0.05, 11000); }
+  // ly1.3：＋3000 上乗せ（3000確定・6000とは別の音）
+  function plus() { if (!live()) return; const t = now(); tone(t, 330, 1320, 0.22, 'sawtooth', 0.07); noise(t, 0.35, 'highpass', 2500, 0.6, 0.12, 9000);
+    [76, 79, 83, 88, 91, 95].forEach((n, i) => tone(t + 0.18 + i * 0.05, NOTE(n), null, 0.35, 'triangle', 0.13)); coin(6); }
+  // ly1.3：最終回転の「LAST」
+  function last() { if (!live()) return; const t = now(); tone(t, 523, 523, 0.18, 'square', 0.09); tone(t + 0.2, 784, 784, 0.42, 'square', 0.1); }
   // リザルト
   function result() {
     if (!live()) return; const t = now();
@@ -189,7 +196,7 @@ const LySound = (() => {
   // 保留が変わる「キュイン」（色で高さを変える）
   function holdUp(col) { if (!live()) return; const t = now(); const f = { blue: 880, green: 1047, red: 1319, gold: 1568, sp: 1976 }[col] || 880; tone(t, f * .5, f, 0.16, 'square', 0.08); tone(t + 0.14, f, null, 0.22, 'triangle', 0.12); if (col === 'gold' || col === 'sp') { const k = rz('playKyuin'); } }
   return {
-    j3000, puchun, heart, alarm, kyuin, crack, slash, siren, restart, fanfare, pokyun, beep, holdUp,
+    kira, plus, last, j3000, puchun, heart, alarm, kyuin, crack, slash, siren, restart, fanfare, pokyun, beep, holdUp,
     gashan, jingle, judge, vin, freeze, count10, chinGlow, pushWait,
     unlock: ensure, stop, tick, shot, reach, hit, chance, pushOk, pushNg, lamp, rushStart, stHit, coin, ud, result, end, cursor,
     get volume() { return vol; }, get muted() { return muted; },
