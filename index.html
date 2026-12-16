@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="app-version" content="ly1.3">
+<meta name="app-version" content="ly1.4">
 <meta name="theme-color" content="#0a0d1c">
 <title>リコリコ（仮）</title>
 <link rel="icon" href="ly_btn.webp">
@@ -301,6 +301,14 @@
             background:linear-gradient(90deg,#c8102e,#1a4fc2); color:#fff; cursor:pointer; }
 
   /* ===== ly0.7：演出の舞台（fx.js）===== */
+  /* ly1.4：プレミアの虹のふち（形と透明度だけ動かす） */
+  #premia { position:absolute; inset:0; z-index:14; pointer-events:none; display:none; }
+  #premia.on { display:block; }
+  #premia img { position:absolute; inset:0; width:100%; height:100%; }
+  #premia img.a { animation:prA 1.3s ease-in-out infinite alternate; }
+  #premia img.b { animation:prB 1.7s ease-in-out infinite alternate; }
+  @keyframes prA { from { opacity:1; transform:scale(1); } to { opacity:.4; transform:scale(1.025,1.012); } }
+  @keyframes prB { from { opacity:.2; transform:scaleX(-1) scale(1.02,1); } to { opacity:.95; transform:scaleX(-1) scale(1,1.018); } }
   #fx { position:absolute; inset:0; z-index:11; pointer-events:none; overflow:hidden; }
   @keyframes fxSpin { to { transform:translate(-50%,-50%) rotate(360deg); } }
   @keyframes fxRot { to { transform:rotate(360deg); } }
@@ -437,6 +445,7 @@
         <div id="cut"><div class="cbg"></div><img class="cimg" alt=""><div class="ctxt top"></div><div class="ctxt bot"></div></div>
         <div id="banner"><div class="t1"></div><div class="t2"></div><div class="t3"></div></div>
         <div id="fx"></div>
+        <div id="premia"><img class="a" src="fr_premia.webp" alt=""><img class="b" src="fr_premia.webp" alt=""></div>
         <div id="push"><img class="oshite" src="t_oshite.webp" alt=""><span class="pb"><img src="t_push.webp" alt=""></span></div>
         <div id="flash"></div>
       </div>
@@ -580,11 +589,11 @@
 
 <div id="toast"></div>
 
-<script src="spec.js?v=13"></script>
-<script src="studio.js?v=13"></script>
-<script src="sound.js?v=13"></script>
-<script src="records.js?v=13"></script>
-<script src="fx.js?v=13"></script>
-<script src="game.js?v=13"></script>
+<script src="spec.js?v=14"></script>
+<script src="studio.js?v=14"></script>
+<script src="sound.js?v=14"></script>
+<script src="records.js?v=14"></script>
+<script src="fx.js?v=14"></script>
+<script src="game.js?v=14"></script>
 </body>
 </html>

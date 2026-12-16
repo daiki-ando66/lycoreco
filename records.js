@@ -24,7 +24,7 @@ const LyRecords = (() => {
       g: { balls: 0, invest: 0, cur: 0, lastV: 0, spins: 0, pts: [0], ptN: 0, maxChain: 0, maxOne: 0 },   // g＝今のセッション（リセットで0に戻る）
       life: { since: Date.now(), all: emptyB(), days: {}, months: {} },
       graph: { day: '', a: [], n: 0 },
-      rushes: [], log: [], hist: [], set: { rot: 'day', sb: 'chisato', ud: 'def', speed: 'normal', secret: false }, seenVer: '', exportedAt: 0 };
+      rushes: [], log: [], hist: [], set: { rot: 'day', sb: 'mix', ud: 'def', speed: 'normal', secret: false }, seenVer: '', exportedAt: 0 };
   }
   // 足りない項目を補う（将来の版アップでも読めるように）
   function migrate(o) {
@@ -40,7 +40,7 @@ const LyRecords = (() => {
     d.rushes = Array.isArray(o.rushes) ? o.rushes.slice(0, RUSH_MAX) : [];
     d.log = Array.isArray(o.log) ? o.log.slice(0, LOG_MAX) : [];
     d.hist = Array.isArray(o.hist) ? o.hist.slice(0, 200) : [];
-    d.set = Object.assign({ rot: 'day', sb: 'chisato', ud: 'def', speed: 'normal', secret: false }, o.set || {});
+    d.set = Object.assign({ rot: 'day', sb: 'mix', ud: 'def', speed: 'normal', secret: false }, o.set || {});
     d.v = SCHEMA;
     return d;
   }

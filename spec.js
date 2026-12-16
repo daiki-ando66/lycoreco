@@ -17,7 +17,7 @@ const LySpec = (() => {
     CHIN_UP: 0.20,
     CHIN_ROUND: [0.093, 0.287, 0.546, 0.075],   // チンアナゴの告知タイミング（1R・2R・3R・3R後）
     // RUSH：開始モードは Premium・First が B、チャレンジ成功・チンアナゴ昇格が A（合計で約30%が B から＝解析どおり）
-    A_TO_B: 0.50, B_STAY: 0.03 /* 解析では「???」→本人の決めた値 */, B_6000: 0.50, UD_LOOP: 0.50,
+    A_TO_B: 0.50, B_STAY: 0.15 /* ly1.4：本人の決めた値（3%→15%。RUSH突入時の期待出玉が実機の約8200個に近くなる） */, B_6000: 0.50, UD_LOOP: 0.50,
     // TOTAL の表示（払い出し）
     PAY: { PREMIUM: 1500, FIRST: 600, LYCORIS: 600, CHIN: 310, A: 750, B3000: 3000, B6000: 6000, UD: 3000 },
     // 持ち玉に入る実獲得（10R＝1400、5R＝700、4R＝560、3R＝280）
@@ -105,6 +105,26 @@ const LySpec = (() => {
     return s;
   }
 
+  // ---- ly1.4：先バレ「ミックス」（デフォルト）：当たりのたびにキャラを選ぶ。ハズレで出る割合は信頼度から逆算 ----
+  //   取り分（当たり1回あたり）：千束 30%・たきな 12%（RUSHになる当たりだけ）・ミズキ 18%・ロボ太 12%・真島 9.6%・クルミ 6%（当たり＋RUSH確定）・千束&たきな 2.4%（確定）・なし 10%
+  //   信頼度：千束 55%・たきな 50%・ミズキ 30%（金＝当たり濃厚・虹＝RUSH濃厚）・ロボ太 30%・真島 60%・クルミ／千束&たきな 100%
+  const MIX = { chisato: [.30, .55], takina: [.12, .50], mizuki: [.18, .30], robota: [.12, .30], majima: [.096, .60], kurumi: [.06, 1], ct: [.024, 1] };
+  const MIX_MISS = {};
+  Object.entries(MIX).forEach(([k, [w, r]]) => { const p = w * SB[k].eligP; MIX_MISS[k] = P * p * (1 - r) / r / Q; });
+  const MIX_MISS_ALL = Object.values(MIX_MISS).reduce((a, b) => a + b, 0);
+  function drawSakibareMix(hit, rnd) {
+    let cid = null;
+    if (hit) { let r = rnd(); for (const [k, [w]] of Object.entries(MIX)) { r -= w; if (r < 0) { cid = k; break; } } if (!cid || !SB[cid].elig(hit)) return null; }
+    else { let r = rnd(); if (r >= MIX_MISS_ALL) return null; for (const k of Object.keys(MIX_MISS)) { r -= MIX_MISS[k]; if (r < 0) { cid = k; break; } } if (!cid) return null; }
+    const s = { c: cid, mix: true };
+    if (cid === 'chisato' && hit && hit.rush && rnd() < 0.08) s.rb = true;
+    if (cid === 'ct' && hit && hit.rush && rnd() < 0.10) s.rb = true;
+    if (cid === 'majima' && hit && hit.rush && rnd() < 0.20) s.su = true;
+    if (cid === 'mizuki') s.stage = !hit ? 1 : hit.rush ? (rnd() < 0.35 ? 1 : rnd() < 0.55 ? 2 : 3) : (rnd() < 0.55 ? 1 : 2);   // 緑はガセあり・金は当たり・虹はRUSH
+    if (cid === 'robota') s.sec = hit ? (hit.k === 'CHIN' ? between(8, 14, rnd) : between(22, 45, rnd)) : (rnd() < 0.75 ? between(5, 12, rnd) : between(15, 30, rnd));
+    return s;
+  }
+
   // ---- RUSH中の当たり：中身（スペック）→ 見せ方（仮）----
   //   A：750。B：3000 か 6000＋ULTIMATE DRIVE（上乗せ +3000 が 50%ループ）
   //   見せ方（UDのとき）：そのまま／3000→6000煽り成功／3000→真島強襲究極JUDGE成功／750→ウォールナット銃撃成功／V入賞チンアナゴフリーズ
@@ -139,7 +159,10 @@ const LySpec = (() => {
     const shows750 = o.kind === 'A' || o.route === 'walnut';
     o.dankon = shows750 || o.route === 'freeze' ? null : o.route === 'latent' ? (rnd() < 0.04 ? 'rb' : rnd() < 0.40 ? 'white' : null) : o.kind === 'UD' ? (rnd() < 0.15 ? 'rb' : rnd() < 0.35 ? 'white' : null) : (rnd() < 0.40 ? 'white' : null);
     // 揃う図柄：7は3000以上（750に見せるルートは1〜6）
-    o.num = shows750 ? [1, 2, 4, 6, 1, 2, 4, 6, 3, 5][Math.floor(rnd() * 10)] : (rnd() < 0.6 ? 7 : [3, 5][Math.floor(rnd() * 2)]);
+    // ly1.4：750 は 2・4・6（ときどき1）。3000以上は 7・S が多く、3・5 も。偶数で揃ってから 7・S に昇格することも（S は次のモードとは関係なし）
+    if (shows750) o.num = rnd() < 0.12 ? 1 : [2, 4, 6][Math.floor(rnd() * 3)];
+    else { const r = rnd(); o.num = r < 0.25 ? 'S' : r < 0.62 ? 7 : r < 0.84 ? [3, 5][Math.floor(rnd() * 2)] : [2, 4, 6][Math.floor(rnd() * 3)];
+      if (typeof o.num === 'number' && o.num % 2 === 0) o.upNum = rnd() < 0.35 ? 'S' : 7; }
     return o;
   }
 
@@ -159,6 +182,6 @@ const LySpec = (() => {
   };
   function pickJudgeCU(kind, rnd) { const t = JCU[kind] || JCU.ng; return { num: pickRoute(t.num, rnd), btn: pickRoute(t.btn, rnd) }; }
 
-  return { SPEC, SB, ROUTES, pickJudgeCU, drawHit, finishHit, pickTenpai, drawSakibare, drawRushHit, pickLamp, ROUTE_UD, ROUTE_3000 };
+  return { SPEC, SB, MIX_MISS, ROUTES, pickJudgeCU, drawHit, finishHit, pickTenpai, drawSakibare, drawSakibareMix, drawRushHit, pickLamp, ROUTE_UD, ROUTE_3000 };
 })();
 if (typeof module !== 'undefined') module.exports = LySpec;
