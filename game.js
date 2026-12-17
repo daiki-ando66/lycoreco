@@ -9,10 +9,11 @@
 //       上乗せ潜伏（JUDGE で 3000 に見せて、次の右打ちで 1/25 の発覚抽選）・告知カスタム・リゼロの音（少し変えたもの）
 // =========================================================================
 'use strict';
-const APP_VERSION = 'ly2.3';
+const APP_VERSION = 'ly2.4';
 const S = LySpec, SPEC = S.SPEC;
 const TITLES = [[0, '店長'], [5000, 'ミズキ'], [10000, 'クルミ'], [20000, 'たきな'], [30000, '千束'], [50000, '平和と混沌のバランスを取り戻す者']];
 const CHANGELOG = [
+  { v: 'ly2.4', d: '2026-12-18', items: ['設定に「自動ボタン」を追加（ボタンが出てから約1秒で自動で押します。虹のボタンは手で押します）'] },
   { v: 'ly2.3', d: '2026-12-18', items: ['ULTIMATE DRIVE中の真島JUDGEのあとのテンポを良く'] },
   { v: 'ly2.2', d: '2026-12-18', items: ['正式版に（「仮版」の表示をなくしました）', 'RUSHに入る時の SPECIAL BONUS の画面をなくして、そのままRUSHへ', 'RUSHオート：先バレで止まったあと、自動で再開するように'] },
   { v: 'ly2.1', d: '2026-12-18', items: ['マイデータに「先月」を追加'] },
@@ -180,6 +181,8 @@ const rnd = Math.random;
 const R = LyRecords;
 let G = R.data.g;
 let testMode = false, autoPush = false;
+// ly2.4：自動ボタン（設定でON/OFF。リゼロと共通の設定）。ボタンが出てから約1秒で押す。虹（プレミア）は手で押す
+const autoBtnOn = () => { try { return localStorage.getItem('dayan:autoBtn') === '1'; } catch (e) { return false; } };
 const TF = { next: null, sb: undefined, stHit: false, st1: false, route: null, reveal: false, pre: null, hold: null, promo: null, wal2: false, sss: false, udTotsu: false, udDbl: false };
 
 const fmt = (n) => Math.round(n).toLocaleString();
@@ -327,6 +330,7 @@ function pushWait(color = 'normal', opt = {}) {
     pushResolve = () => { pushResolve = null; p.classList.add('pressed'); setTimeout(() => { p.style.display = 'none'; p.classList.remove('pressed'); }, 110); $('lcd').classList.remove('pushing'); $('btnWrap').classList.remove('push'); flash(160); setControls(); res(); };   // ly1.7：押したボタンが沈んでから消える
     setControls();
     if (testMode && autoPush) setTimeout(() => { if (pushResolve) pushResolve(); }, 500);
+    else if (autoBtnOn() && color !== 'rb' && color !== 'takina') { const me = pushResolve; setTimeout(() => { if (pushResolve === me && pushResolve) pushResolve(); }, 1000); }
   });
 }
 
@@ -1965,6 +1969,7 @@ function paintSettings() {
   $('slVol').value = Math.round(LySound.volume * 100); $('vVol').textContent = Math.round(LySound.volume * 100) + '%';
   const g = AudioEQ.get(), f = (v) => (v > 0 ? '+' : '') + v + 'dB';
   [['low', 'eqLow', 'vEqLow'], ['mid', 'eqMid', 'vEqMid'], ['high', 'eqHigh', 'vEqHigh']].forEach(([k, s, v]) => { $(s).value = g[k]; $(v).textContent = f(g[k]); });
+  $('bAutoBtn').textContent = autoBtnOn() ? '🤖 自動ボタン：ON' : '🤖 自動ボタン：OFF'; $('bAutoBtn').classList.toggle('on', autoBtnOn());
   $('bAutoPush').textContent = autoPush ? 'PUSH自動：ON' : 'PUSH自動：OFF'; $('bAutoPush').classList.toggle('on', autoPush);
   paintTestBox();
 }
@@ -2014,6 +2019,7 @@ function setTest(on) {
 }
 $('bTest').addEventListener('click', () => setTest(false));
 $('bAutoPush').addEventListener('click', () => { autoPush = !autoPush; paintSettings(); });
+$('bAutoBtn').addEventListener('click', () => { try { localStorage.setItem('dayan:autoBtn', autoBtnOn() ? '0' : '1'); } catch (e) {} paintSettings(); });
 // テスト用：初当たりの演出を飛ばして、すぐRUSHに入る
 async function enterTestRush() {
   rushGainSum = 0; firstGap = G.cur;
