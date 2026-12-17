@@ -9,10 +9,11 @@
 //       上乗せ潜伏（JUDGE で 3000 に見せて、次の右打ちで 1/25 の発覚抽選）・告知カスタム・リゼロの音（少し変えたもの）
 // =========================================================================
 'use strict';
-const APP_VERSION = 'ly2.5';
+const APP_VERSION = 'ly2.6';
 const S = LySpec, SPEC = S.SPEC;
 const TITLES = [[0, '店長'], [5000, 'ミズキ'], [10000, 'クルミ'], [20000, 'たきな'], [30000, '千束'], [50000, '平和と混沌のバランスを取り戻す者']];
 const CHANGELOG = [
+  { v: 'ly2.6', d: '2026-12-18', items: ['台データのいちばん上に「今日のこの台」（回転率・総回転・大当たり・今のハマり）'] },
   { v: 'ly2.5', d: '2026-12-18', items: ['差玉グラフを「今日のこの台」に（再読み込みしても0に戻りません。日付が変わると0から）', '筐体が揺れても役物が枠の後ろに回らないように', '「台データ」と「マイデータ」を分けました。RUSH履歴の内訳を色つきの札に', '設定の並びを変更（先バレ→自動ボタン→音）。音の詳細で効果音・演出音の音量とイコライザー'] },
   { v: 'ly2.4', d: '2026-12-18', items: ['設定に「自動ボタン」を追加（ボタンが出てから約1秒で自動で押します。虹のボタンは手で押します）'] },
   { v: 'ly2.3', d: '2026-12-18', items: ['ULTIMATE DRIVE中の真島JUDGEのあとのテンポを良く'] },
@@ -1933,6 +1934,10 @@ const DataView = (() => {
   }
   function render() {
     $('dataTitle').textContent = group === 'my' ? '💰 マイデータ' : '📊 台データ';
+    // ly2.6：台データのいちばん上に「今日のこの台」（この端末で今日打った分。テスト中は出さない）
+    if (group === 'unit' && !R.test) { const d = R.today(), rate = d.used > 0 ? (d.spins / (d.used / 250)).toFixed(1) : '-';
+      $('unitBar').innerHTML = `<div class="ubH">🎰 今日のこの台</div><div><i>回転率</i><b class="num">${rate}</b><small>${rate === '-' ? '' : '回/1k'}</small></div><div><i>総回転</i><b class="num">${fmt(d.spins || 0)}</b></div><div><i>大当たり</i><b class="num">${fmt(d.hits || 0)}</b><small>回</small></div><div><i>今のハマり</i><b class="num">${fmt(G.cur || 0)}</b></div>`; }
+    else $('unitBar').innerHTML = '';
     document.querySelectorAll('#dataTabs button').forEach(b => { b.classList.toggle('gHide', (b.dataset.g || 'unit') !== group); b.classList.toggle('on', b.dataset.tab === tab); });
     if (tab === 'hall' && window.KA && KA.unit) { $('dataBody').innerHTML = '<div id="kaPane"></div>'; KA.mountHallPane($('kaPane')); return; }   // ly1.8
     if (tab === 'my') { R.mountMy($('dataBody')); return; }
