@@ -9,10 +9,22 @@
 //       上乗せ潜伏（JUDGE で 3000 に見せて、次の右打ちで 1/25 の発覚抽選）・告知カスタム・リゼロの音（少し変えたもの）
 // =========================================================================
 'use strict';
-const APP_VERSION = 'ly1.7';
+const APP_VERSION = 'ly1.9';
 const S = LySpec, SPEC = S.SPEC;
 const TITLES = [[0, '店長'], [5000, 'ミズキ'], [10000, 'クルミ'], [20000, 'たきな'], [30000, '千束'], [50000, '平和と混沌のバランスを取り戻す者']];
 const CHANGELOG = [
+  { v: 'ly1.9', d: '2026-12-18', items: [
+    '名前を聞く画面の「あとで」ボタンを灰色に',
+    'ホールとのつなぎを整理（遊び方は変わりません）',
+  ] },
+  { v: 'ly1.8', d: '2026-12-18', items: [
+    'KingAndoサウザンドに入店！ホールから台番号を選んで座れるように',
+    '持ち玉はホール共通の財布に。日付が変わると自動で精算',
+    '回転率は台番号と日付で決まるように（回転率の設定はなくなりました）',
+    'リセットボタンは「🏠 ホール」に',
+    '台データに「🏠 ホール」タブ（生涯収支・ホールのランキング）',
+    '設定に名前の欄。リコリコのランキングに参加できるように',
+  ] },
   { v: 'ly1.7', d: '2026-12-18', items: [
     'ボタンを押した時に、少し沈むように',
     '当たりのあとは図柄をバラバラに戻すように',
@@ -173,7 +185,7 @@ const wait = sleep;
 // 回転率エンジン（リゼロと同じしくみ）。ボーダー（実獲得・等価）は約16.5回
 // =========================================================================
 const RateEngine = (() => {
-  const CENTER = 16.2, MIN = 12.0, MAX = 23.0;
+  const CENTER = 16.2, MIN = 12.0, MAX = 24.0;   // ly1.9：上限をリゼロと同じ24.0に（ホールの回転率がリゼロと同じになったため）
   const hash = (s) => { let h = 2166136261 >>> 0; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0; return h; };
   const rng = (seed) => { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
   const gauss = (r) => { let u = 0; while (!u) u = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r()); };
@@ -185,11 +197,12 @@ const RateEngine = (() => {
     const t = jst(), key = `${t.y}${t.m}${t.d}`; if (key === dayKey) return; dayKey = key;
     const r = rng(hash(`${R.data.pid}:${key}`)), wide = r() < 0.06;
     base = clamp(CENTER + gauss(r) * (wide ? 3.4 : 1.4) + bonusOf(t)); cur = base; acc = 0;
+    try { const hb = window.KA && KA.unit ? KA.rateBase() : null; if (hb != null && Number.isFinite(+hb)) { base = Math.min(MAX, Math.max(MIN, +hb)); cur = base; } } catch (e) {}   // ly1.8：ホールの台番号×日付で決まる元の値
   }
   function onSpent(balls) { newDay(); acc += balls; while (acc >= 250) { acc -= 250; cur = clamp(base + (cur - base) * 0.55 + gauss(Math.random) * 1.0); } return cur; }
   return { onSpent, get current() { newDay(); return cur; } };
 })();
-function rotNow() { const s = R.data.set.rot; return s === 'day' ? RateEngine.current : (+s || 17); }
+function rotNow() { return RateEngine.current; }   // ly1.8：回転率の設定（固定）はなくした。1日の中の揺れは今までどおり
 
 // =========================================================================
 // 画面の部品
@@ -364,8 +377,8 @@ const Stage = (() => {
 // =========================================================================
 // 数値パネル・直近セッションの差玉グラフ（リゼロと同じ）
 // =========================================================================
-const sessionDiff = () => Math.round(G.balls - G.invest * SPEC.BALLS_PER_1K / 1000);
-const sessionYen = () => G.balls * SPEC.YEN_PER_BALL - G.invest;
+const sessionDiff = () => Math.round(G.balls - (G.sit || 0) - G.invest * SPEC.BALLS_PER_1K / 1000);   // ly1.8：座ってからの増減
+const sessionYen = () => (G.balls - (G.sit || 0)) * SPEC.YEN_PER_BALL - G.invest;
 function graphRecord(force) {
   if (!G.pts) G.pts = [0];
   if (!force && ++G.ptN < 12) return; G.ptN = 0;
@@ -434,7 +447,7 @@ function useBall() {
   const cost = SPEC.BALLS_PER_1K / rotNow();
   if (G.balls < cost) { G.invest += 1000; G.balls += SPEC.BALLS_PER_1K; R.add('invest', 1000); }
   G.balls -= cost; R.add('used', cost);
-  if (!testMode && R.data.set.rot === 'day') RateEngine.onSpent(cost);
+  if (!testMode) RateEngine.onSpent(cost);
 }
 function parseTestSb(v) {
   if (!v) return undefined; if (v === 'none') return null;
@@ -611,10 +624,10 @@ async function pushWoman() {
 }
 // ---- 先バレ・当たりの回転だけ、じっくり見せる ----
 // ly1.6：RUSH確定の演出が出た当たりは、CHALLENGE（ボタン）を省いてそのまま SPECIAL BONUS へ
-let rushSure = false;
+let rushSure = false, presentHit = false;
 async function present(res) {
   const { h, sb } = res;
-  phase = 'PRESENT'; setControls(); stopHold(true);
+  phase = 'PRESENT'; setControls(); stopHold(true); presentHit = !!h;   // ly1.8：当たりの途中か（再読み込みの注意）
   rushSure = !!(h && sb && (sb.c === 'kurumi' || sb.rb || sb.su || (sb.c === 'mizuki' && sb.stage >= 4)));
   try {
     if (sb) { R.add('sb'); if (h) R.add('sbHit'); await showSakibare(sb); }
@@ -681,6 +694,7 @@ async function present(res) {
     await firstHit(h);
   } finally {
     spinVisual(false); hideCut(); hideBanner(); dim(false); Yaku.reset(); Fx.clearAll(); document.body.classList.remove('fxbusy'); normHold = normSkin(); drawHolds();
+    presentHit = false;
     if (phase === 'PRESENT') { phase = 'NORMAL'; lcdStatus(`${fmt(G.cur)} 回転`, h ? '大当たり終了' : '通常変動中'); if (h) randomMiss(); }   // ly1.7：当たりの図柄のまま戻らない
     setControls(); drawStatus();
   }
@@ -1039,6 +1053,7 @@ async function rushEnd() {
   G.maxChain = Math.max(G.maxChain || 0, RS.bonus); G.maxOne = Math.max(G.maxOne || 0, total);
   R.add('disp', total); R.add('bonus', RS.bonus); R.add('modeB', RS.reachedB); R.add('udN', RS.udN); R.max('udMax', RS.udBest);
   R.pushRush({ total, bonus: RS.bonus, b: RS.reachedB, ud: RS.udBest, k: h.k, hist: RS.hist.map(x => x.label).join(' ') });
+  hallCall('rushDone', total, RS.bonus, RS.udN);   // ly1.8：みんなのデータ・リコリコのランキング（ly1.9：hall-link.js）
   R.pushHist({ spin: firstGap, kind: KIND[h.k] + '→RUSH', rush: true, ud: RS.udN > 0, chain: RS.bonus, disp: total, net: rushGainSum });
   R.pushLog(`RUSH終了　TOTAL ${fmt(total)}（${RS.bonus}連）`, total >= 10000 ? 'pos' : '');
   afterChange(true); R.flush(); drawHistMini();
@@ -1858,6 +1873,7 @@ $('btnWrap').addEventListener('click', () => { LySound.unlock(); if (pushResolve
 // リセット（誤タップ防止の2段階）：今回のセッションだけ0に戻す。通算の記録は残る
 (() => {
   const b = $('bResetPlay'); let armed = 0, tm = null;
+  if (window.KA && KA.unit) return;   // ly1.8：ホールにつながっている時は「🏠 ホール」ボタンになる（Hall.init）
   b.addEventListener('click', () => {
     if (phase !== 'NORMAL') return;
     const now = Date.now();
@@ -1914,6 +1930,7 @@ const DataView = (() => {
   }
   function render() {
     document.querySelectorAll('#dataTabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+    if (tab === 'hall' && window.KA && KA.unit) { $('dataBody').innerHTML = '<div id="kaPane"></div>'; KA.mountHallPane($('kaPane')); return; }   // ly1.8
     $('dataBody').innerHTML = tab === 'hist' ? `<div class="list">${histRows(R.data.hist.slice(0, 100))}</div>` : tab === 'recent' ? recent() : tab === 'my' ? my() : ttl();
   }
   $('dataTabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; tab = b.dataset.tab; LySound.cursor(); render(); });
@@ -1954,7 +1971,6 @@ function paintSettings() {
   $('slVol').value = Math.round(LySound.volume * 100); $('vVol').textContent = Math.round(LySound.volume * 100) + '%';
   const g = AudioEQ.get(), f = (v) => (v > 0 ? '+' : '') + v + 'dB';
   [['low', 'eqLow', 'vEqLow'], ['mid', 'eqMid', 'vEqMid'], ['high', 'eqHigh', 'vEqHigh']].forEach(([k, s, v]) => { $(s).value = g[k]; $(v).textContent = f(g[k]); });
-  $('rotSel').value = R.data.set.rot;
   $('bAutoPush').textContent = autoPush ? 'PUSH自動：ON' : 'PUSH自動：OFF'; $('bAutoPush').classList.toggle('on', autoPush);
   paintTestBox();
 }
@@ -1971,11 +1987,6 @@ $('slVol').addEventListener('input', () => { LySound.setVolume($('slVol').value 
 $('slVol').addEventListener('change', () => LySound.coin(4));
 [['low', 'eqLow', 'vEqLow'], ['mid', 'eqMid', 'vEqMid'], ['high', 'eqHigh', 'vEqHigh']].forEach(([k, s, v]) => $(s).addEventListener('input', () => { AudioEQ.set(k, +$(s).value); const x = +$(s).value; $(v).textContent = (x > 0 ? '+' : '') + x + 'dB'; }));
 $('bSndReset').addEventListener('click', () => { ['low', 'mid', 'high'].forEach(k => AudioEQ.set(k, 0)); LySound.setVolume(0.8); paintSettings(); LySound.hit(); });
-(() => {
-  const s = $('rotSel'), add = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; s.appendChild(o); };
-  add('day', '日替わり（おすすめ）'); for (let v = 13; v <= 21; v++) add(String(v), `固定 ${v}回`);
-  s.addEventListener('change', () => { R.data.set.rot = s.value; R.flush(); toast(s.value === 'day' ? '回転率：日替わり' : `回転率：固定 ${s.value}回`); });
-})();
 $('bExport').addEventListener('click', () => {
   const txt = R.exportText(), d = R.dayOf().replace(/-/g, '');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' })); a.download = `lycoreco-records-${d}.json`;
@@ -1987,7 +1998,7 @@ $('fileIn').addEventListener('change', async () => {
   const f = $('fileIn').files[0]; if (!f) return;
   if (!confirm('今の記録を、このファイルの中身に置き換えます。よろしいですか？')) return;
   const r = R.importText(await f.text()); toast(r.msg, 3000);
-  if (r.ok) { G = R.data.g; drawAll(); }
+  if (r.ok) { G = R.data.g; hallCall('reattach'); drawAll(); }
 });
 $('bReset').addEventListener('click', () => {
   if (phase !== 'NORMAL' || testMode) { toast('通常時の待機中（テスト以外）で消せます'); return; }
@@ -2205,5 +2216,10 @@ setTimeout(() => {
   window.__hot = [];
   HOT.forEach((n, k) => setTimeout(() => { const i = new Image(); i.src = n + '.webp'; window.__hot.push(i); if (i.decode) i.decode().catch(() => {}); }, 400 + k * 120));
 }, 1500);
-R.ready.then(changed => { if (changed && !R.data.set.mixMig) { R.data.set.mixMig = true; if (R.data.set.sb === 'chisato') R.data.set.sb = 'mix'; R.flush(); } if (changed && phase === 'NORMAL' && !testMode) { G = R.data.g; drawAll(); toast('端末に残っていた記録から復元しました'); } });
+R.ready.then(changed => { if (changed && !R.data.set.mixMig) { R.data.set.mixMig = true; if (R.data.set.sb === 'chisato') R.data.set.sb = 'mix'; R.flush(); } if (changed && phase === 'NORMAL' && !testMode) { G = R.data.g; hallCall('reattach'); drawAll(); toast('端末に残っていた記録から復元しました'); } });
+
+// ly1.9：ホールとのつなぎ（財布・みんなのデータ・まとめ・リコリコのランキング・名前）は hall-link.js に移しました。
+//   このファイルからは hallCall('名前', …) で呼ぶ。hall-link.js が無い時は何もしない（単体で動く）。
+//   hall-link.js と records.js はホールのチャットだけが直します（約束ごと v5）。
+function hallCall(fn, ...a) { try { if (typeof Hall !== 'undefined' && Hall[fn]) return Hall[fn](...a); } catch (e) { console.warn('hall-link', fn, e); } }
 window.__ly = { S, R, get G() { return G; }, setTest, TF, queueTest, TT, get testBusy() { return testRunning || testQ.length > 0; }, get phase() { return phase; }, get RS() { return RS; }, get auto() { return autoMode; } };
