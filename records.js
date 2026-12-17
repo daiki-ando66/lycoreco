@@ -178,27 +178,29 @@ const LyRecords = (() => {
   const cls = (n) => n > 0 ? 'pos' : n < 0 ? 'neg' : '';
   const k8 = (k) => String(k).replace(/-/g, '');
   const myPid = () => (window.KA && KA.player && KA.player.pid) || data.pid;
+  // ly2.1：先月（'YYYY-MM'）
+  function pmOf() { const d = dayOf(); let y = +d.slice(0, 4), mo = +d.slice(5, 7) - 1; if (mo < 1) { mo = 12; y--; } return `${y}-${String(mo).padStart(2, '0')}`; }
   function bucketOf(per) {
     const L = data.life, d = dayOf(), y = dayOf(Date.now() - 864e5);
-    return per === 'd' ? L.days[d] : per === 'y' ? L.days[y] : per === 'm' ? L.months[d.slice(0, 7)] : L.all;
+    return per === 'd' ? L.days[d] : per === 'y' ? L.days[y] : per === 'm' ? L.months[d.slice(0, 7)] : per === 'pm' ? L.months[pmOf()] : L.all;
   }
   // 順位（/lyco/bal の収支ランキングの中で何位か）。30秒ごとに読み直す
   async function loadRank(per, cb) {
     const d = dayOf(), y = dayOf(Date.now() - 864e5);
-    const path = per === 'a' ? '/lyco/bal/all' : per === 'm' ? `/lyco/bal/month/${k8(d.slice(0, 7))}` : `/lyco/bal/day/${k8(per === 'y' ? y : d)}`;
+    const path = per === 'a' ? '/lyco/bal/all' : per === 'm' ? `/lyco/bal/month/${k8(d.slice(0, 7))}` : per === 'pm' ? `/lyco/bal/month/${k8(pmOf())}` : `/lyco/bal/day/${k8(per === 'y' ? y : d)}`;
     const c = MY.rank[path]; if (c && Date.now() - c.t < 30000) return;
     MY.rank[path] = { t: Date.now(), txt: (c && c.txt) || '' };
     try {
       const r = await fetch(`${FBURL}${path}.json?orderBy=%22profit%22&limitToLast=150`, { cache: 'no-store' }); if (!r.ok) return;
       const raw = await r.json() || {}, ids = Object.keys(raw).filter(id => raw[id] && +raw[id].spins > 0).sort((a, b) => (+raw[b].profit || 0) - (+raw[a].profit || 0));
-      const i = ids.indexOf(myPid()), lab = per === 'a' ? '通算' : per === 'm' ? '月間' : per === 'y' ? '昨日' : '日間';
+      const i = ids.indexOf(myPid()), lab = per === 'a' ? '通算' : per === 'm' ? '月間' : per === 'pm' ? '先月' : per === 'y' ? '昨日' : '日間';
       MY.rank[path] = { t: Date.now(), txt: ids.length ? (i >= 0 ? `${lab} ${i + 1}位 / ${ids.length}人` : `圏外 / ${ids.length}人`) : '' };
       cb();
     } catch (e) {}
   }
   function rankTxt(per) {
     const d = dayOf(), y = dayOf(Date.now() - 864e5);
-    const path = per === 'a' ? '/lyco/bal/all' : per === 'm' ? `/lyco/bal/month/${k8(d.slice(0, 7))}` : `/lyco/bal/day/${k8(per === 'y' ? y : d)}`;
+    const path = per === 'a' ? '/lyco/bal/all' : per === 'm' ? `/lyco/bal/month/${k8(d.slice(0, 7))}` : per === 'pm' ? `/lyco/bal/month/${k8(pmOf())}` : `/lyco/bal/day/${k8(per === 'y' ? y : d)}`;
     return (MY.rank[path] || {}).txt || '';
   }
   const ax = (v) => Math.abs(v) >= 10000 ? (Math.round(v / 1000) / 10) + '万' : String(Math.round(v));
@@ -232,9 +234,9 @@ const LyRecords = (() => {
   // 今月・通算：日ごとの棒（緑・赤）＋累計の線。棒を押すとその日の金額
   function cumGraph(per) {
     const L = data.life, mon = dayOf().slice(0, 7);
-    let keys = Object.keys(L.days).sort(); if (per === 'm') keys = keys.filter(k => k.slice(0, 7) === mon);
+    let keys = Object.keys(L.days).sort(); if (per === 'm') keys = keys.filter(k => k.slice(0, 7) === mon); if (per === 'pm') keys = keys.filter(k => k.slice(0, 7) === pmOf());
     keys = keys.filter(k => L.days[k].spins > 0 || L.days[k].profit);
-    const title = `${per === 'm' ? '今月' : '通算'}の収支推移`;
+    const title = `${per === 'm' ? '今月' : per === 'pm' ? '先月' : '通算'}の収支推移`;
     if (!keys.length) return frame(title, '', '', 'データが貯まるとグラフが出ます');
     let t = per === 'a' ? L.all.profit - keys.reduce((s, k) => s + L.days[k].profit, 0) : 0;   // 通算：残っている日より前の分を最初に足す
     const items = keys.map(k => ({ k, day: L.days[k].profit, cum: (t += L.days[k].profit) }));
@@ -258,8 +260,8 @@ const LyRecords = (() => {
   }
   function mountMy(root) {
     if (!root) return; injectMyCss();
-    const per = MY.per, b = bucketOf(per), lab = { d: '今日', y: '昨日', m: '今月', a: '通算' };
-    const seg = ['d', 'y', 'm', 'a'].map(k => `<button data-myper="${k}" class="${per === k ? 'on' : ''}">${lab[k]}</button>`).join('');
+    const per = MY.per, b = bucketOf(per), lab = { d: '今日', y: '昨日', m: '今月', pm: '先月', a: '通算' };
+    const seg = ['d', 'y', 'm', 'pm', 'a'].map(k => `<button data-myper="${k}" class="${per === k ? 'on' : ''}">${lab[k]}</button>`).join('');
     let body;
     if (!b || !(b.spins > 0)) body = `<div class="empty">${lab[per]}の記録はまだありません</div>`;
     else {
