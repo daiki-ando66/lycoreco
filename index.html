@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="app-version" content="ly2.1">
+<meta name="app-version" content="ly2.2">
 <meta name="theme-color" content="#0a0d1c">
 <title>リコリコ（仮）</title>
 <link rel="icon" href="ly_btn.webp">
@@ -250,6 +250,7 @@
   select { font:inherit; font-size:12px; background:#0b1534; color:var(--ink); border:1px solid var(--line2); border-radius:8px; padding:5px 6px; }
   .small { font-size:10.5px; color:var(--mute); line-height:1.6; margin:6px 0 0; }
   #bTest { display:none; } body.testing #bTest { display:inline-block; }
+  #testSet { display:none; } body.tunlock #testSet, body.testing #testSet { display:block; } body.tunlock #testGate, body.testing #testGate { display:none; }
 
 
   /* ===== ly0.4：リゼロと同じ配置（上のバー・下の固定ドック・数値パネル） ===== */
@@ -457,7 +458,7 @@
 <div class="wrap">
   <header id="topBar">
     <img src="title.webp" alt="リコリス・リコイル">
-    <span class="pill" id="verPill">仮版 ly1.3</span><span class="pill test">🧪 テスト中</span>
+    <span class="pill" id="verPill">ly2.2</span><span class="pill test">🧪 テスト中</span>
     <span class="sp"></span>
     <button class="tb dark" id="bHow">📖 遊び方</button>
     <button class="tb" id="bData">📊 台データ</button>
@@ -663,7 +664,11 @@
     <div class="btns"><button class="btn" id="bUpd">更新情報を見る</button></div>
   </div>
 
-  <div class="set">
+  <div class="set" id="testGate">
+    <h4>🧪 テスト用</h4>
+    <div class="btns"><input id="tpIn" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="パスワード" style="flex:1;min-width:0;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.35);color:inherit;font-size:15px;letter-spacing:.2em"><button class="btn" id="bTpOk">開く</button></div>
+  </div>
+  <div class="set" id="testSet">
     <h4>🧪 演出を見る（テスト）</h4>
     <p class="small" style="margin-top:0">ボタンを押すと、その演出が始まります（演出中なら終わったあとに始まります）。テスト中は記録されず、終わると元の状態に戻ります。</p>
     <div class="btns" style="margin-top:6px"><button class="btn green" id="bTest">🧪 テストを終わる（元に戻す）</button><button class="btn" id="bAutoPush">PUSH自動：OFF</button></div>
@@ -705,7 +710,7 @@
 <script src="sound.js?v=20"></script>
 <script src="records.js?v=21"></script>
 <script src="fx.js?v=20"></script>
-<script src="game.js?v=21"></script>
+<script src="game.js?v=22"></script>
 <script src="hall-link.js?v=20"></script>   <!-- ly1.9：ホールとのつなぎ（ホールのチャットが管理）。game.js のあと -->
 </body>
 </html>

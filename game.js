@@ -1,5 +1,5 @@
 // =========================================================================
-// game.js (ly0.7) : リコリス・リコイル（仮版）
+// game.js : リコリス・リコイル
 //   ・抽選は spec.js。ここは見せ方と操作だけ
 //   ・ly0.4：操作と進行をリゼロv17.03と同じ形に
 //       通常時：長押しハンドル／1回転／先バレオート／当りオート／リセット（何も起きない回転は一瞬、先バレと当たりだけじっくり見せる）
@@ -9,10 +9,11 @@
 //       上乗せ潜伏（JUDGE で 3000 に見せて、次の右打ちで 1/25 の発覚抽選）・告知カスタム・リゼロの音（少し変えたもの）
 // =========================================================================
 'use strict';
-const APP_VERSION = 'ly2.1';
+const APP_VERSION = 'ly2.2';
 const S = LySpec, SPEC = S.SPEC;
 const TITLES = [[0, '店長'], [5000, 'ミズキ'], [10000, 'クルミ'], [20000, 'たきな'], [30000, '千束'], [50000, '平和と混沌のバランスを取り戻す者']];
 const CHANGELOG = [
+  { v: 'ly2.2', d: '2026-12-18', items: ['正式版に（「仮版」の表示をなくしました）', 'RUSHに入る時の SPECIAL BONUS の画面をなくして、そのままRUSHへ', 'RUSHオート：先バレで止まったあと、自動で再開するように'] },
   { v: 'ly2.1', d: '2026-12-18', items: ['マイデータに「先月」を追加'] },
   { v: 'ly2.0', d: '2026-12-18', items: [
     '台データに「ランキング」タブ。名前を押すと、その人の詳細が見られます',
@@ -750,12 +751,12 @@ async function firstHit(h) {
 }
 // LycoReco RUSH CHALLENGE（たきな）：ボタンを押すまで待つ
 async function challenge(ok) {
-  if (ok && rushSure) { rushSure = false; LySound.pushOk(); lamp('rainbow', 1600); setBg2('bg_rainbow'); await cut('logo_spbonus', TM.ok); setBg2(null); return true; }   // ly1.6
+  if (ok && rushSure) { rushSure = false; LySound.pushOk(); lamp('rainbow', 1600); await wait(500); return true; }   // ly1.6／ly2.2：SPECIAL BONUS の画面はなし
   rushSure = false;
   showCut('logo_challenge');
   await wait(TM.chal);
   await pushWait(ok && rnd() < 0.3 ? 'gold' : 'small'); hideCut();   // ly1.5：PUSHの文字付きは熱い時だけ
-  if (ok) { LySound.pushOk(); lamp('rainbow', 1600); shake(10); setBg2('bg_rainbow'); await cut('logo_spbonus', TM.ok); setBg2(null); }
+  if (ok) { LySound.pushOk(); lamp('rainbow', 1600); shake(10); await wait(500); }   // ly2.2：SPECIAL BONUS の画面はなし
   else {                                                           // 失敗：失敗の絵（暗く沈む）
     LySound.pushNg(); const sc = Fx.scene(null, { bgimg: 'bg_shippai', rays: false, sparkle: false });   // ly1.1：背景の絵1枚だけ
     sc.el.animate([{ opacity: 0, filter: 'brightness(2)' }, { opacity: 1, filter: 'brightness(1)' }], { duration: 450, fill: 'forwards' });
@@ -846,7 +847,7 @@ async function chinBonus(h) {
   }
   await sc.out(140);
   document.body.classList.remove('inChin'); $('reels').style.opacity = 1; $('hudLeft').style.visibility = '';
-  if (lit) { setBg2('bg_rainbow'); await cut('logo_spbonus', TM.ok); setBg2(null); }
+  if (lit) { lamp('rainbow', 1600); await wait(500); }   // ly2.2：SPECIAL BONUS の画面はなし
   else { LySound.end(); await wait(300); }
   return lit;
 }
@@ -1006,7 +1007,9 @@ async function rushEvent(ev) {
   if (ev === 'NOTICE' || ev === 'GASE') {                                           // 予兆はRUSHオートを止めて見せる（続きは1回転・長押し）
     autoMode = null; randomMiss();
     try { if (ev === 'NOTICE') await notice(RS.notice); else await gase(RS.cur); } finally { spinVisual(false); $('reachTxt').style.display = 'none'; }
-    RS.notice = null; phase = 'RUSH'; drawHolds(); setLampReady(true); setControls(); return;
+    RS.notice = null; phase = 'RUSH'; drawHolds(); setLampReady(true); setControls();
+    if (keepAuto) { await wait(400); if (phase === 'RUSH' && !autoMode) startRushAuto(); }   // ly2.2：RUSHオートは先バレを見せたあと自動で再開
+    return;
   }
   if (ev === 'HIT') {
     RS.bonus++; hud('b');
@@ -2191,7 +2194,9 @@ try { const k = 'lycoreco:seenVer'; if (localStorage.getItem(k) !== APP_VERSION)
 // 起動
 // =========================================================================
 function drawAll() { drawStatus(); Slump.draw(); setControls(); drawHistMini(); drawHolds(); }
-$('verPill').textContent = '仮版 ' + APP_VERSION;
+$('verPill').textContent = APP_VERSION;
+// ly2.2：テスト（演出を見る）は、パスワード 0218 を入れた時だけ出す（このページを開いている間）
+$('bTpOk').addEventListener('click', () => { const i = $('tpIn'); if (i.value === '0218') { document.body.classList.add('tunlock'); i.value = ''; toast('🧪 テストを開きました'); } else { i.value = ''; toast('パスワードが違います'); } });
 if (!G.pts) Object.assign(G, { spins: G.spins || 0, pts: [0], ptN: 0, maxChain: 0, maxOne: 0 });
 if (!R.data.set.mixMig) { R.data.set.mixMig = true; if (R.data.set.sb === 'chisato') R.data.set.sb = 'mix'; R.flush(); }   // ly1.4：おすすめをミックスに（1回だけ）
 setBg('bg_normal'); Yaku.set('on'); setDigits(7, 3, 7); lcdStatus('STANDBY', '長押しハンドル・オートで開始！'); drawAll();
