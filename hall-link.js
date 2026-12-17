@@ -4,6 +4,7 @@
 //   ★このファイルはホールのチャットだけが直します（約束ごと v5）。台のチャットは触らない
 //   ・game.js のあとに読む。game.js の G・R・phase などをそのまま使う
 //   ・ly1.8 では game.js の一番下にあったものを、そのまま移した（ly1.9：「あとで」を灰色に）
+//   ・ly2.0：ランキングに収支の推移（trend）・実測回転率（rot）・最大連チャン（mc）も送る（人を押した時の詳細用）
 //   ・持ち玉はホール共通の財布。収支・差玉は「座ってから」の増減で出す
 //   ・テスト中は、財布・まとめ・Firebase に一切書かない（KA 側でも止まる）
 //   ・kingando.js が読めなかったとき（window.KA が無い）は、今までどおり単体で動く
@@ -52,7 +53,9 @@ const Hall = (() => {
   }
   // ---- リコリコのランキング（/lyco/rush・/lyco/bal。リゼロと同じ形。無い項目は0） ----
   function rushDone(total, chains, udN) {
-    if (!on || test()) return;
+    if (test()) return;
+    try { R.max('mc', n0(chains)); } catch (e) {}   // ly2.0：最大連チャン（ホールなしでも残す）
+    if (!on) return;
     KA.track('rush', total);
     if (!onlineOn() || !(total > 0)) return;
     const id = 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -75,10 +78,23 @@ const Hall = (() => {
       }
     } finally { flushing = false; }
   }
-  function entryOf(b) {
+  // ly2.0：収支の推移（詳細のグラフ用）。今日＝差玉グラフ、今月＝日ごとの累計、通算＝最近60日の累計
+  function trendOf(kind) {
+    const L = R.data.life, gr = R.data.graph, thin = (a, n) => { if (a.length <= n) return a; const o = []; for (let i = 0; i < n; i++) o.push(a[Math.round(i * (a.length - 1) / (n - 1))]); return o; };
+    let a = [];
+    if (kind === 'day') a = (gr.day === R.dayOf() ? gr.a : []).map(v => v * 4);
+    else { let keys = Object.keys(L.days).sort(); if (kind === 'month') keys = keys.filter(k => k.slice(0, 7) === R.dayOf().slice(0, 7)); else keys = keys.slice(-60); let t = 0; a = keys.map(k => (t += L.days[k].profit)); }
+    a = thin(a.map(n0), 48); const s = a.join(',');
+    return s && s.length <= 600 ? s : '';
+  }
+  function entryOf(b, kind) {
     const spins = n0(b.spins);
-    return { name: nameOf(), profit: n0(b.profit), spins, hits: Math.min(n0(b.hits), spins), rushes: n0(b.rushes), disp: n0(b.disp), maxDisp: Math.min(n0(b.maxTotal), 20000000),
+    const o = { name: nameOf(), profit: n0(b.profit), spins, hits: Math.min(n0(b.hits), spins), rushes: n0(b.rushes), disp: n0(b.disp), maxDisp: Math.min(n0(b.maxTotal), 20000000),
       n6000: n0(b.udN), wed: 0, maxHama: Math.min(n0(b.maxHama), 1000000), ts: Date.now() };
+    if (b.used >= 500 && spins >= 30) o.rot = Math.min(100, Math.round(spins / (b.used / 250) * 100) / 100);
+    if (b.mc > 0) o.mc = Math.min(n0(b.mc), 3000);
+    const tr = trendOf(kind); if (tr) o.trend = tr;
+    return o;
   }
   async function pushBal(force) {
     if (!onlineOn() || test() || !nameOf()) return;
@@ -86,9 +102,9 @@ const Hall = (() => {
     const L = R.data.life; if (!(L.all.spins >= 1)) return;
     const sig = `${L.all.spins}:${Math.round(L.all.profit)}:${L.all.rushes}`; if (!force && sig === balSig) { balAt = Date.now(); return; }
     const day = R.dayOf(), mon = day.slice(0, 7), k = KA.jst(), body = {};
-    body[`lyco/bal/all/${pid}`] = entryOf(L.all);
-    if (L.months[mon] && L.months[mon].spins >= 1) body[`lyco/bal/month/${k.m}/${pid}`] = entryOf(L.months[mon]);
-    if (L.days[day] && L.days[day].spins >= 1) body[`lyco/bal/day/${k.d}/${pid}`] = entryOf(L.days[day]);
+    body[`lyco/bal/all/${pid}`] = entryOf(L.all, 'all');
+    if (L.months[mon] && L.months[mon].spins >= 1) body[`lyco/bal/month/${k.m}/${pid}`] = entryOf(L.months[mon], 'month');
+    if (L.days[day] && L.days[day].spins >= 1) body[`lyco/bal/day/${k.d}/${pid}`] = entryOf(L.days[day], 'day');
     balAt = Date.now();
     try { const r = await net('/.json', { method: 'PATCH', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); if (r.ok || (r.status >= 400 && r.status < 500)) balSig = sig; } catch (e) {}
   }

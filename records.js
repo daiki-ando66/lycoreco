@@ -1,5 +1,7 @@
 // =========================================================================
-// records.js (ly0.5) : 記録の保存（リゼロ records.js と同じ方式）
+// records.js (ly2.0) : 記録の保存（リゼロ records.js と同じ方式）
+//   ★このファイルはホールのチャットだけが直します（約束ごと v5）
+//   ・ly2.0：マイデータ（今日／昨日／今月／通算・グラフ・順位）とランキングの画面をここに。最大連チャン（mc）と昨日の差玉グラフを残す
 //   ・更新で消えない保存：固定キー + スキーマ版 + localStorage + IndexedDB ミラー + 直前の正常コピー + 書き出し/読み込み
 //   ・通算データ：all=通算 / days=日別(日本時間) / months=月別
 //   ・テストモード中は一切書き込まない
@@ -17,7 +19,7 @@ const LyRecords = (() => {
 
   // 合計する項目（足し算）と、最大を残す項目
   const SUM = ['spins', 'hits', 'rushes', 'invest', 'profit', 'used', 'disp', 'bonus', 'modeB', 'udN', 'prem', 'first', 'lyco', 'lycoOk', 'chin', 'chinUp', 'n750', 'n3000', 'judge', 'judgeOk', 'walnut', 'walnutOk', 'walnutNg', 'freeze', 'sb', 'sbHit', 'latent'];
-  const MAX = ['maxTotal', 'udMax', 'maxHama'];
+  const MAX = ['maxTotal', 'udMax', 'maxHama', 'mc'];
   function emptyB() { const b = {}; SUM.forEach(k => b[k] = 0); MAX.forEach(k => b[k] = 0); return b; }
   function blank() {
     return { app: APP, v: SCHEMA, savedAt: 0, pid: newPid(), migratedOld: false,
@@ -130,12 +132,13 @@ const LyRecords = (() => {
     const v = g.balls * 4 - g.invest, d = v - (g.lastV || 0);
     g.lastV = v;
     if (Math.abs(d) > 1e-9) { buckets().forEach(b => b.profit += d); save(); }
+    graphSample(false);   // ly2.0：ふつうの回転でも今日の差玉グラフに点を打つ（マイデータのグラフ用）
   }
   // 今日の差玉グラフ（12回転ごと＋当たりの場面で1点）
   function graphSample(force = false) {
     if (test) return;
     const gr = data.graph, day = dayOf();
-    if (gr.day !== day) { gr.day = day; gr.a = [0]; gr.n = 0; }
+    if (gr.day !== day) { if (gr.day && gr.a && gr.a.length > 1) gr.prev = { day: gr.day, a: gr.a.slice() }; gr.day = day; gr.a = [0]; gr.n = 0; }   // ly2.0：前の日のグラフを1日分残す
     if (!force && ++gr.n < 12) return; gr.n = 0;
     const v = Math.round(today().profit / 4);
     if (gr.a[gr.a.length - 1] === v && !force) return;
@@ -164,10 +167,137 @@ const LyRecords = (() => {
     return new Promise(res => { try { const r = indexedDB.deleteDatabase(IDB_NAME); r.onsuccess = r.onerror = r.onblocked = () => res(); } catch (e) { res(); } });
   }
 
+  // =======================================================================
+  // ly2.0：マイデータ（リゼロと同じ形：今日／昨日／今月／通算、収支・順位・グラフ・数字）
+  //   ★この部分はホールのチャットが管理（約束ごと v5）
+  // =======================================================================
+  const FBURL = 'https://dayan66-default-rtdb.asia-southeast1.firebasedatabase.app';
+  const MY = { per: 'd', rank: {} };
+  const f0 = (n) => Math.round(n || 0).toLocaleString();
+  const yenS = (n) => `${n > 0 ? '+' : n < 0 ? '−' : '±'}${Math.abs(Math.round(n || 0)).toLocaleString()}円`;
+  const cls = (n) => n > 0 ? 'pos' : n < 0 ? 'neg' : '';
+  const k8 = (k) => String(k).replace(/-/g, '');
+  const myPid = () => (window.KA && KA.player && KA.player.pid) || data.pid;
+  function bucketOf(per) {
+    const L = data.life, d = dayOf(), y = dayOf(Date.now() - 864e5);
+    return per === 'd' ? L.days[d] : per === 'y' ? L.days[y] : per === 'm' ? L.months[d.slice(0, 7)] : L.all;
+  }
+  // 順位（/lyco/bal の収支ランキングの中で何位か）。30秒ごとに読み直す
+  async function loadRank(per, cb) {
+    const d = dayOf(), y = dayOf(Date.now() - 864e5);
+    const path = per === 'a' ? '/lyco/bal/all' : per === 'm' ? `/lyco/bal/month/${k8(d.slice(0, 7))}` : `/lyco/bal/day/${k8(per === 'y' ? y : d)}`;
+    const c = MY.rank[path]; if (c && Date.now() - c.t < 30000) return;
+    MY.rank[path] = { t: Date.now(), txt: (c && c.txt) || '' };
+    try {
+      const r = await fetch(`${FBURL}${path}.json?orderBy=%22profit%22&limitToLast=150`, { cache: 'no-store' }); if (!r.ok) return;
+      const raw = await r.json() || {}, ids = Object.keys(raw).filter(id => raw[id] && +raw[id].spins > 0).sort((a, b) => (+raw[b].profit || 0) - (+raw[a].profit || 0));
+      const i = ids.indexOf(myPid()), lab = per === 'a' ? '通算' : per === 'm' ? '月間' : per === 'y' ? '昨日' : '日間';
+      MY.rank[path] = { t: Date.now(), txt: ids.length ? (i >= 0 ? `${lab} ${i + 1}位 / ${ids.length}人` : `圏外 / ${ids.length}人`) : '' };
+      cb();
+    } catch (e) {}
+  }
+  function rankTxt(per) {
+    const d = dayOf(), y = dayOf(Date.now() - 864e5);
+    const path = per === 'a' ? '/lyco/bal/all' : per === 'm' ? `/lyco/bal/month/${k8(d.slice(0, 7))}` : `/lyco/bal/day/${k8(per === 'y' ? y : d)}`;
+    return (MY.rank[path] || {}).txt || '';
+  }
+  const ax = (v) => Math.abs(v) >= 10000 ? (Math.round(v / 1000) / 10) + '万' : String(Math.round(v));
+  function frame(title, right, svg, note) {
+    return `<div class="lyg"><div class="lygh"><span>${title}</span>${right}</div>${svg}${note ? `<div class="lygn">${note}</div>` : ''}</div>`;
+  }
+  function scale(vals, H) {
+    const mn0 = Math.min(0, ...vals), mx0 = Math.max(0, ...vals), r0 = (mx0 - mn0) || 1;
+    const raw = r0 / 3, pw = Math.pow(10, Math.floor(Math.log10(raw))), nn = raw / pw, step = (nn <= 1 ? 1 : nn <= 2 ? 2 : nn <= 5 ? 5 : 10) * pw;
+    const mn = mn0 - r0 * .06, mx = mx0 + r0 * .06, PT = 8, PB = 18;
+    return { mn, mx, step, Y: (v) => PT + (mx - v) / (mx - mn) * (H - PT - PB), PB };
+  }
+  function grid(S, W, PL, PR) {
+    let g = '';
+    for (let v = Math.ceil(S.mn / S.step) * S.step; v <= S.mx; v += S.step) { const y = S.Y(v).toFixed(1); g += `<line x1="${PL}" x2="${W - PR}" y1="${y}" y2="${y}" class="${v === 0 ? 'z' : 'g'}"/><text x="${PL - 4}" y="${(+y + 3).toFixed(1)}" text-anchor="end">${ax(v)}</text>`; }
+    return g;
+  }
+  // 今日・昨日：その日の差玉グラフ（0より上は金、下は赤）
+  function dayGraph(per, b) {
+    const gr = data.graph, src = per === 'd' ? (gr.day === dayOf() ? gr.a : []) : ((gr.prev && gr.prev.day === dayOf(Date.now() - 864e5)) ? gr.prev.a : []);
+    const title = `${per === 'd' ? '今日' : '昨日'}の差玉グラフ`;
+    if (!src || src.length < 2) return frame(title, '', '', per === 'y' ? '昨日のグラフは、この版から残るようになります' : 'もう少し回すとグラフが出ます');
+    const a = src.slice(), W = 300, H = 120, PL = 38, PR = 8, S = scale(a, H), X = (i) => PL + i * (W - PL - PR) / (a.length - 1);
+    let seg = ''; for (let i = 1; i < a.length; i++) seg += `<line x1="${X(i - 1).toFixed(1)}" y1="${S.Y(a[i - 1]).toFixed(1)}" x2="${X(i).toFixed(1)}" y2="${S.Y(a[i]).toFixed(1)}" class="${(a[i - 1] + a[i]) / 2 >= 0 ? 'up' : 'dn'}"/>`;
+    const last = a[a.length - 1], hi = Math.max(...a), lo = Math.min(...a);
+    const sg = (v) => `${v >= 0 ? '+' : '−'}${Math.abs(v).toLocaleString()}発`;
+    return frame(title, `<b class="${last >= 0 ? 'gold' : 'neg'}">${sg(last)}</b>`,
+      `<svg viewBox="0 0 ${W} ${H}">${grid(S, W, PL, PR)}${seg}<text x="${PL}" y="${H - 4}">0回転</text><text x="${W - PR}" y="${H - 4}" text-anchor="end">${f0(b.spins)}回転</text></svg>`,
+      `最高 ${sg(hi)} ／ 最低 ${sg(lo)}`);
+  }
+  // 今月・通算：日ごとの棒（緑・赤）＋累計の線。棒を押すとその日の金額
+  function cumGraph(per) {
+    const L = data.life, mon = dayOf().slice(0, 7);
+    let keys = Object.keys(L.days).sort(); if (per === 'm') keys = keys.filter(k => k.slice(0, 7) === mon);
+    keys = keys.filter(k => L.days[k].spins > 0 || L.days[k].profit);
+    const title = `${per === 'm' ? '今月' : '通算'}の収支推移`;
+    if (!keys.length) return frame(title, '', '', 'データが貯まるとグラフが出ます');
+    let t = per === 'a' ? L.all.profit - keys.reduce((s, k) => s + L.days[k].profit, 0) : 0;   // 通算：残っている日より前の分を最初に足す
+    const items = keys.map(k => ({ k, day: L.days[k].profit, cum: (t += L.days[k].profit) }));
+    const W = 300, H = 130, PL = 38, PR = 8, n = items.length, S = scale([].concat(items.map(x => x.cum), items.map(x => x.day)), H);
+    const slot = (W - PL - PR) / n, X = (i) => PL + slot * (i + .5), bw = Math.max(2, Math.min(14, slot * .7)), y0 = S.Y(0);
+    const bars = items.map((x, i) => { const y = S.Y(x.day), on = MY.sel === x.k; return `<rect data-gday="${x.k}" x="${(X(i) - bw / 2).toFixed(1)}" y="${Math.min(y, y0).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1, Math.abs(y - y0)).toFixed(1)}" rx="1.5" class="${x.day >= 0 ? 'bp' : 'bn'}${on ? ' on' : ''}"/><rect data-gday="${x.k}" x="${(X(i) - slot / 2).toFixed(1)}" y="0" width="${slot.toFixed(1)}" height="${H - S.PB}" fill="transparent"/>`; }).join('');
+    const line = n > 1 ? `<polyline points="${items.map((x, i) => `${X(i).toFixed(1)},${S.Y(x.cum).toFixed(1)}`).join(' ')}" class="cl"/>` : '';
+    const last = items[n - 1].cum, sel = items.find(x => x.k === MY.sel), lab = (k) => `${+k.slice(5, 7)}/${+k.slice(8)}`;
+    return frame(title, `<b class="${cls(last)}">${yenS(last)}</b>`,
+      `<svg viewBox="0 0 ${W} ${H}">${grid(S, W, PL, PR)}${bars}${line}<text x="${PL}" y="${H - 4}">${lab(items[0].k)}</text><text x="${W - PR}" y="${H - 4}" text-anchor="end">${lab(items[n - 1].k)}</text></svg>`,
+      `<span class="gold">━</span> 累計　<span class="pos">▮</span><span class="neg">▮</span> その日　${sel ? `<b>${lab(sel.k)}：<span class="${cls(sel.day)}">${yenS(sel.day)}</span></b>` : '棒を押すとその日の金額'}`);
+  }
+  function injectMyCss() {
+    if (document.getElementById('lyMyCss')) return;
+    const st = document.createElement('style'); st.id = 'lyMyCss';
+    st.textContent = `.lyHead{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;padding:6px 2px 8px}.lyHead i{display:block;font-style:normal;font-size:10px;color:var(--mute)}.lyHead .big{font-size:24px;font-weight:900;font-variant-numeric:tabular-nums}.lyHead .rk{text-align:right}.lyHead .rk b{font-size:15px;font-weight:900;color:#ffd54a}
+.lyg{border-radius:12px;background:rgba(3,7,24,.7);border:1px solid var(--line);padding:8px 9px;margin-bottom:6px}.lygh{display:flex;justify-content:space-between;font-size:10px;color:var(--mute)}.lygh b{font-size:12px}
+.lyg svg{display:block;width:100%;margin-top:2px}.lyg text{font-size:9px;fill:var(--mute)}.lyg .g{stroke:#2b3d80;stroke-dasharray:2 4}.lyg .z{stroke:#97a3cf}.lyg .up{stroke:#ffd54a;stroke-width:2;stroke-linecap:round}.lyg .dn{stroke:#ff6b8a;stroke-width:2;stroke-linecap:round}
+.lyg .bp{fill:#3ee69a;opacity:.55;cursor:pointer}.lyg .bn{fill:#ff6b8a;opacity:.55;cursor:pointer}.lyg .on{opacity:1;stroke:#fff;stroke-width:1}.lyg .cl{fill:none;stroke:#ffd54a;stroke-width:2;pointer-events:none}.lygn{font-size:10px;color:var(--mute);margin-top:3px}.lyg .gold{color:#ffd54a}`;
+    document.head.appendChild(st);
+  }
+  function mountMy(root) {
+    if (!root) return; injectMyCss();
+    const per = MY.per, b = bucketOf(per), lab = { d: '今日', y: '昨日', m: '今月', a: '通算' };
+    const seg = ['d', 'y', 'm', 'a'].map(k => `<button data-myper="${k}" class="${per === k ? 'on' : ''}">${lab[k]}</button>`).join('');
+    let body;
+    if (!b || !(b.spins > 0)) body = `<div class="empty">${lab[per]}の記録はまだありません</div>`;
+    else {
+      const c = (k, v, cl = '') => `<div class="cell"><i>${k}</i><b class="num ${cl}">${v}</b></div>`;
+      const rate = b.used > 0 ? (b.spins / (b.used / 250)).toFixed(1) : '-';
+      const rk = rankTxt(per);
+      const cells = [
+        c('総回転', f0(b.spins)), c('初当たり', b.hits ? `${f0(b.hits)}（1/${(b.spins / b.hits).toFixed(0)}）` : '0'), c('RUSH', f0(b.rushes)),
+        c('RUSH突入率', b.hits ? Math.round(b.rushes / b.hits * 100) + '%' : '-'), c('総獲得出玉', f0(b.disp)), c('最高TOTAL', f0(b.maxTotal)),
+        c('平均TOTAL', b.rushes ? f0(b.disp / b.rushes) : '-'), c('最大連チャン', b.mc ? b.mc + '連' : '-'), c('平均連チャン', b.rushes ? (b.bonus / b.rushes).toFixed(1) + '連' : '-'),
+        c('実測回転率', rate), c('最大ハマり', f0(b.maxHama)), c('平均ハマり', b.hits ? f0(b.spins / b.hits) : '-'),
+        c('UD突入', f0(b.udN)), c('UD最大', b.udMax ? f0(b.udMax) : '-'), c('750／3000', `${f0(b.n750)}／${f0(b.n3000)}`),
+        c('先バレ', b.sb ? `${f0(b.sb)}（${Math.round(b.sbHit / b.sb * 100)}%）` : '0'), c('JUDGE成功', b.judge ? `${f0(b.judgeOk)}／${f0(b.judge)}` : '0'), c('投資', f0(b.invest) + '円')
+      ].join('');
+      body = `<div class="lyHead"><div><i>${lab[per]}の収支（等価換算）</i><div class="big ${cls(b.profit)}">${yenS(b.profit)}</div></div>${rk ? `<div class="rk"><i>ランキング</i><b>${rk}</b></div>` : ''}</div>
+        ${per === 'd' || per === 'y' ? dayGraph(per, b) : cumGraph(per)}<div class="grid3">${cells}</div>
+        <p class="small">初当たりの内訳：Premium ${f0(b.prem)}／First ${f0(b.first)}／Lycoris ${f0(b.lyco)}（成功 ${f0(b.lycoOk)}）／チンアナゴ ${f0(b.chin)}（昇格 ${f0(b.chinUp)}）<br>ウォールナット：成功 ${f0(b.walnutOk)}／失敗 ${f0(b.walnutNg)}</p>`;
+    }
+    const L = data.life, days = Object.keys(L.days).sort().reverse().filter(k => L.days[k].spins > 0).slice(0, 14);
+    const dayRows = days.map(k => { const d = L.days[k]; return `<div><span>${+k.slice(5, 7)}/${+k.slice(8)}　<span class="sub">${f0(d.spins)}回転・RUSH ${d.rushes}</span></span><b class="num ${cls(d.profit)}">${yenS(d.profit)}</b></div>`; }).join('');
+    root.innerHTML = `<div class="seg">${seg}</div>${body}<div class="h4">日別の収支（直近14日）</div><div class="list">${dayRows || '<div class="empty">まだ記録がありません</div>'}</div>
+      <p class="small">収支は等価（1発4円）換算です。テスト中の分は入りません。最大連チャンはこの版から数えます。</p>`;
+    root.querySelectorAll('[data-myper]').forEach(x => x.onclick = () => { MY.per = x.dataset.myper; MY.sel = ''; mountMy(root); });
+    root.querySelectorAll('[data-gday]').forEach(x => x.onclick = () => { MY.sel = MY.sel === x.dataset.gday ? '' : x.dataset.gday; mountMy(root); });
+    loadRank(per, () => { if (root.isConnected && MY.per === per) mountMy(root); });
+  }
+  // ly2.0：ランキング（ホールの共通部品で、リコリコだけのランキングを出す。人を押すと詳細）
+  function mountRank(root) {
+    if (!root) return;
+    if (!(window.KA && KA.renderRanking)) { root.innerHTML = '<div class="empty">ランキングはホールから開いた時に見られます</div>'; return; }
+    root.innerHTML = '<div class="ka-wrap ka-th-lycoreco"><div id="lyRk"></div></div>';
+    KA.renderRanking(root.querySelector('#lyRk'), { machine: 'lycoreco' });
+  }
+
   return {
     get data() { return data; }, ready, dayOf, emptyB,
     add, max, sync, graphSample, today, month, pushLog, pushRush, pushHist, save, flush,
-    exportText, importText, resetAll,
+    exportText, importText, resetAll, mountMy, mountRank,
     setTest(on) { if (on) { writeNow(); test = true; } else { test = false; } },
     get test() { return test; }
   };

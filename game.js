@@ -9,10 +9,14 @@
 //       上乗せ潜伏（JUDGE で 3000 に見せて、次の右打ちで 1/25 の発覚抽選）・告知カスタム・リゼロの音（少し変えたもの）
 // =========================================================================
 'use strict';
-const APP_VERSION = 'ly1.9';
+const APP_VERSION = 'ly2.0';
 const S = LySpec, SPEC = S.SPEC;
 const TITLES = [[0, '店長'], [5000, 'ミズキ'], [10000, 'クルミ'], [20000, 'たきな'], [30000, '千束'], [50000, '平和と混沌のバランスを取り戻す者']];
 const CHANGELOG = [
+  { v: 'ly2.0', d: '2026-12-18', items: [
+    '台データに「ランキング」タブ。名前を押すと、その人の詳細が見られます',
+    'マイデータを新しく（今日・昨日・今月・通算、グラフ、ランキングの順位）',
+  ] },
   { v: 'ly1.9', d: '2026-12-18', items: [
     '名前を聞く画面の「あとで」ボタンを灰色に',
     'ホールとのつなぎを整理（遊び方は変わりません）',
@@ -1905,24 +1909,7 @@ const DataView = (() => {
     return `<div class="h4">RUSH履歴（直近30回）</div><div class="list">${rs.length ? rs.map(r => `<div><span><b class="num">${fmt(r.total)}</b>個　${r.bonus}連${r.ud ? `・UD ${fmt(r.ud)}` : ''}${r.hist ? `<br><span class="sub">${esc(r.hist)}</span>` : ''}</span><span class="sub">${esc(KIND[r.k] || '')}　${hm(r.t)}</span></div>`).join('') : '<div class="empty">まだRUSHの記録がありません</div>'}</div>
       <div class="h4">ログ</div><div class="list">${lg.length ? lg.map(x => `<div><span class="${esc(x.cls || '')}">${esc(x.txt)}</span><span class="sub">${hm(x.t)}</span></div>`).join('') : '<div class="empty">まだ記録がありません</div>'}</div>`;
   }
-  function my() {
-    const L = R.data.life, b = per === 'day' ? R.today() : per === 'month' ? R.month() : L.all;
-    const c = (k, v, cls = '') => `<div class="cell"><i>${k}</i><b class="num ${cls}">${v}</b></div>`;
-    const rate = b.used > 0 ? (b.spins / (b.used / 250)).toFixed(1) : '-';
-    const cells = [
-      c('総回転', fmt(b.spins)), c('初当たり', b.hits ? `${fmt(b.hits)}（1/${(b.spins / b.hits).toFixed(0)}）` : '0'), c('RUSH', fmt(b.rushes)),
-      c('RUSH突入率', b.hits ? Math.round(b.rushes / b.hits * 100) + '%' : '-'), c('投資', fmt(b.invest) + '円'), c('収支（等価）', yen(b.profit), b.profit > 0 ? 'pos' : b.profit < 0 ? 'neg' : ''),
-      c('実測回転率', rate), c('平均TOTAL', b.rushes ? fmt(b.disp / b.rushes) : '-'), c('最高TOTAL', fmt(b.maxTotal)),
-      c('UD突入', fmt(b.udN)), c('UD最大', b.udMax ? fmt(b.udMax) : '-'), c('最大ハマり', fmt(b.maxHama)),
-      c('先バレ', b.sb ? `${fmt(b.sb)}（当たり ${Math.round(b.sbHit / b.sb * 100)}%）` : '0'), c('750／3000', `${fmt(b.n750)}／${fmt(b.n3000)}`), c('JUDGE成功', b.judge ? `${fmt(b.judgeOk)}／${fmt(b.judge)}` : '0')
-    ].join('');
-    const days = Object.keys(L.days).sort().reverse().slice(0, 14);
-    const dayRows = days.map(k => { const d = L.days[k]; return `<div><span>${k.slice(5).replace('-', '/')}　<span class="sub">${fmt(d.spins)}回転・RUSH ${d.rushes}</span></span><b class="num ${d.profit > 0 ? 'pos' : d.profit < 0 ? 'neg' : ''}">${yen(d.profit)}</b></div>`; }).join('');
-    const seg = (k, t) => `<button data-per="${k}" class="${per === k ? 'on' : ''}">${t}</button>`;
-    return `<div class="seg">${seg('day', '今日')}${seg('month', '今月')}${seg('all', '通算')}</div><div class="grid3">${cells}</div>
-      <div class="h4">日別の収支（直近14日）</div><div class="list">${dayRows || '<div class="empty">まだ記録がありません</div>'}</div>
-      <p class="small">初当たりの内訳：Premium ${fmt(b.prem)}／First ${fmt(b.first)}／Lycoris ${fmt(b.lyco)}（成功 ${fmt(b.lycoOk)}）／チンアナゴ ${fmt(b.chin)}（昇格 ${fmt(b.chinUp)}）<br>ウォールナット：成功 ${fmt(b.walnutOk)}／失敗 ${fmt(b.walnutNg)}（ly1.6から記録）</p>`;
-  }
+  // ly2.0：マイデータとランキングは records.js（LyRecords.mountMy・mountRank。ホールのチャットが管理）
   function ttl() {
     const best = R.data.life.all.maxTotal;
     const rows = TITLES.map(([n, name]) => { const got = best >= n && (n > 0 || R.data.life.all.rushes > 0); return `<div class="ttlRow ${got ? '' : 'lock'}"><span class="badge">${got ? esc(name) : '？？？'}</span><span class="cond">RUSHのTOTAL ${fmt(n)}以上${got ? '　✔' : ''}</span></div>`; }).join('');
@@ -1931,7 +1918,9 @@ const DataView = (() => {
   function render() {
     document.querySelectorAll('#dataTabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
     if (tab === 'hall' && window.KA && KA.unit) { $('dataBody').innerHTML = '<div id="kaPane"></div>'; KA.mountHallPane($('kaPane')); return; }   // ly1.8
-    $('dataBody').innerHTML = tab === 'hist' ? `<div class="list">${histRows(R.data.hist.slice(0, 100))}</div>` : tab === 'recent' ? recent() : tab === 'my' ? my() : ttl();
+    if (tab === 'my') { R.mountMy($('dataBody')); return; }
+    if (tab === 'rank') { R.mountRank($('dataBody')); return; }
+    $('dataBody').innerHTML = tab === 'hist' ? `<div class="list">${histRows(R.data.hist.slice(0, 100))}</div>` : tab === 'recent' ? recent() : ttl();
   }
   $('dataTabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; tab = b.dataset.tab; LySound.cursor(); render(); });
   $('dataBody').addEventListener('click', (e) => { const b = e.target.closest('[data-per]'); if (!b) return; per = b.dataset.per; render(); });
