@@ -124,7 +124,13 @@ const LyRecords = (() => {
     if (!L.months[mon]) L.months[mon] = emptyB();
     return [L.all, L.days[day], L.months[mon]];
   }
-  function add(k, n = 1) { if (test || !n) return; buckets().forEach(b => b[k] = (b[k] || 0) + n); save(); }
+  function add(k, n = 1) { if (test || !n) return; buckets().forEach(b => b[k] = (b[k] || 0) + n); if (k === 'spins' || k === 'used' || k === 'hits') unitAdd(k, n); save(); }
+  // ly2.7：台番号ごとの今日の数（回転率は台番号×日付で違うので、台データはその台の分だけ出す）
+  function unitDay(no) {
+    const day = dayOf(); if (!data.units || data.units.day !== day) data.units = { day, u: {} };
+    if (no == null) return null; return data.units.u[no] || (data.units.u[no] = { spins: 0, used: 0, hits: 0 });
+  }
+  function unitAdd(k, n) { const no = window.KA && KA.unit; if (!no) return; const u = unitDay(no); u[k] = (u[k] || 0) + n; }
   function max(k, v) { if (test) return false; let up = false; buckets().forEach((b, i) => { if (v > (b[k] || 0)) { b[k] = v; if (i === 0) up = true; } }); save(); return up; }
   // 収支：持ち玉×4円 − 投資 の変化を、その日の収支に足し込む
   function sync(g) {
@@ -303,7 +309,7 @@ const LyRecords = (() => {
 
   return {
     get data() { return data; }, ready, dayOf, emptyB,
-    add, max, sync, graphSample, today, month, pushLog, pushRush, pushHist, save, flush,
+    add, max, sync, graphSample, today, unitDay, month, pushLog, pushRush, pushHist, save, flush,
     exportText, importText, resetAll, mountMy, mountRank,
     setTest(on) { if (on) { writeNow(); test = true; } else { test = false; } },
     get test() { return test; }
