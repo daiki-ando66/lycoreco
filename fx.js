@@ -31,7 +31,7 @@ const Fx = (() => {
     const back = div(s, `position:absolute;inset:-30%;background:${BG[bg] || bg};`);
     if (bg === 'rainbow') back.style.animation = 'fxRot 5s linear infinite';
     // ly0.8：用意してもらった背景の絵（縦長に切り抜き済み）。少しずつ寄って動きを出す
-    if (o.bgimg) { const bi = div(s, `position:absolute;inset:0;background:url(${o.bgimg}.webp) center/cover;filter:${o.bgf || 'none'};`); bi.animate([{ transform: 'scale(1.06)' }, { transform: 'scale(1.16)' }], { duration: 9000, fill: 'forwards' }); }
+    if (o.bgimg) { const z = o.bgZoom || [1.06, 1.16]; const bi = div(s, `position:absolute;inset:0;background:url(${o.bgimg}.webp) center/cover;filter:${o.bgf || 'none'};`); bi.animate([{ transform: `scale(${z[0]})` }, { transform: `scale(${z[1]})` }], { duration: 9000, fill: 'forwards' }); }   // ly1.7：bgZoom＝縦長の絵は寄りすぎない
     // 横長の絵：同じ絵をぼかして敷き、上に横いっぱいで置く
     if (o.wide) { div(s, `position:absolute;inset:-6%;background:url(${o.wide}.webp) center/cover;filter:blur(14px) brightness(.55) saturate(1.3);`);
       const wi = document.createElement('img'); wi.src = o.wide + '.webp'; wi.alt = ''; wi.style.cssText = `position:absolute;left:0;width:100%;top:${o.wideTop || '50%'};transform:translateY(-50%);box-shadow:0 0 30px rgba(0,0,0,.6);`; s.appendChild(wi); }
@@ -96,7 +96,7 @@ const Fx = (() => {
   }
   // 数字（画像）：set = 'gd'（金）・'rd'（虹）。h = 高さ（cqw）
   function num(n, set = 'gd', h = 9, gap = -.08) {
-    const s = String(n).replace(/,/g, ''); /* ly1.3：画像の数字にコンマは入れない */ return `<span class="fxnum" style="--h:${h}cqw;--g:${gap}em">${[...s].map(ch => /\d/.test(ch) ? `<img src="${set}${ch}.webp" alt="${ch}">` : `<b>${ch}</b>`).join('')}</span>`;
+    const s = String(n).replace(/,/g, ''); /* ly1.3：画像の数字にコンマは入れない */ return `<span class="fxnum" style="--h:${h}cqw;--g:${gap}em">${[...s].map(ch => /\d/.test(ch) ? `<img src="${set}${ch}.webp" alt="${ch}">` : ch === '+' ? `<img class="plus" src="rd_plus.webp" alt="+">` : `<b>${ch}</b>`)   /* ly1.7：＋は宝石の画像 */.join('')}</span>`;
   }
   // 小さいアイコンをポンと出す（位置は % 指定）
   function pop(src, { x = 50, y = 50, w = 26, ms = 900, glow = '#fff', keep = false } = {}) {

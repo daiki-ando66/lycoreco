@@ -9,10 +9,19 @@
 //       上乗せ潜伏（JUDGE で 3000 に見せて、次の右打ちで 1/25 の発覚抽選）・告知カスタム・リゼロの音（少し変えたもの）
 // =========================================================================
 'use strict';
-const APP_VERSION = 'ly1.6';
+const APP_VERSION = 'ly1.7';
 const S = LySpec, SPEC = S.SPEC;
 const TITLES = [[0, '店長'], [5000, 'ミズキ'], [10000, 'クルミ'], [20000, 'たきな'], [30000, '千束'], [50000, '平和と混沌のバランスを取り戻す者']];
 const CHANGELOG = [
+  { v: 'ly1.7', d: '2026-12-18', items: [
+    'ボタンを押した時に、少し沈むように',
+    '当たりのあとは図柄をバラバラに戻すように',
+    'いくつかの場面の絵を縦長の液晶に合わせて新しく',
+    '＋の数字を宝石の絵に',
+    'チンアナゴボーナスの演出を見直し',
+    '750の当たりの時の動きを軽く',
+    '画像の位置のズレなど細かい所を修正',
+  ] },
   { v: 'ly1.6', d: '2026-12-18', items: [
     '「📖 遊び方」を追加（スペック・ゲームの流れ・ボタンの説明）',
     'リザルトの背景が出玉で変わるように',
@@ -190,6 +199,7 @@ const setDigit = (i, n) => { const img = reels[i].querySelector('img'); img.src 
 const setDigits = (a, b, c) => { setDigit(0, a); setDigit(1, b); setDigit(2, c); };
 const r7 = () => 1 + Math.floor(rnd() * 7);
 const spinVisual = (on) => reels.forEach(r => r.classList.toggle('spin', on));
+const nextFrame = () => new Promise(r => requestAnimationFrame(() => r()));   // ly1.7
 function randomMiss() { let a = r7(), b = r7(), c = r7(); if (a === c) c = (c % 7) + 1; setDigits(a, b, c); }
 
 let phase = 'NORMAL';           // NORMAL・PRESENT（演出中）・RUSH・RPRESENT（RUSH中の演出）
@@ -222,7 +232,7 @@ function premia(ms = 2600) {
 function premiaOff() { const p = $('premia'); if (!p) return; clearTimeout(premiaT); p.classList.remove('on'); p.getAnimations().forEach(a => a.cancel()); }
 
 // ---- カットイン：画像ごとに表示の大きさを決める（文字が切れないぎりぎりまで大きく、余白は同じ絵をぼかして敷く）----
-const CUT = { sb_mizuki_gold: { z: 1.42 }, sb_mizuki_rb: { z: 1.42 }, sb_chisato: { z: 1.42 }, sb_chisato_rb: { z: 1.42 }, sb_takina: { z: 1.42 }, sb_mizuki: { z: 1.9, y: 4 }, sb_kurumi: { z: 1.42 },
+const CUT = { rush_start_v: { z: 1, y: -9 }, sb_mizuki_gold: { z: 1.42 }, sb_mizuki_rb: { z: 1.42 }, sb_chisato: { z: 1.42 }, sb_chisato_rb: { z: 1.42 }, sb_takina: { z: 1.42 }, sb_mizuki: { z: 1.9, y: 4 }, sb_kurumi: { z: 1.42 },
   sb_robota: { z: 1.4 }, sb_majima: { z: 1.35 }, sb_ct: { z: 1.42 }, chin_title: { z: 1.6 }, rush_start: { z: 1.35 }, judge_majima: { z: 1.6, y: 3 }, judge_chisato: { z: 1.6 } };
 const LOGO = { kurumi_case: .5, logo_777: .94, logo_first: .86, logo_750: .8, logo_3000: .84, logo_6000: .92, logo_p3000: .92, logo_ud: .9, logo_udget: .94, logo_rush: .9, logo_challenge: .76, logo_spbonus: .8, badge_6000: .7, chin_fish: 1 };
 function showCut(key, opt = {}) {
@@ -294,7 +304,7 @@ function pushWait(color = 'normal', opt = {}) {
     p.querySelector('.pb img').src = color === 'takina' ? 'btn_takina.webp' : color === 'small' ? 'ly_btn.webp' : 't_push.webp';   // ly1.5：small＝文字なしの小さいボタン
     p.querySelector('.pb').animate([{ transform: 'scale(1.6)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 260, easing: 'cubic-bezier(.2,1.5,.4,1)' });
     $('btnWrap').classList.add('push'); LySound.pushWait(); if (color === 'rb' || color === 'takina') { LySound.lamp('rainbow'); Fx.vibe(120); } else if (color === 'gold') LySound.kyuin();
-    pushResolve = () => { pushResolve = null; p.style.display = 'none'; $('lcd').classList.remove('pushing'); $('btnWrap').classList.remove('push'); flash(160); setControls(); res(); };
+    pushResolve = () => { pushResolve = null; p.classList.add('pressed'); setTimeout(() => { p.style.display = 'none'; p.classList.remove('pressed'); }, 110); $('lcd').classList.remove('pushing'); $('btnWrap').classList.remove('push'); flash(160); setControls(); res(); };   // ly1.7：押したボタンが沈んでから消える
     setControls();
     if (testMode && autoPush) setTimeout(() => { if (pushResolve) pushResolve(); }, 500);
   });
@@ -641,7 +651,8 @@ async function present(res) {
     if (ten === 7) { flash(200); LySound.kyuin(); LySound.lamp('rainbow'); }        // 7テンパイは激アツ
     $('reachTxt').style.display = 'block'; $('reachTxt').className = ten === 7 || np === 'balance' || neon ? 'rbt' : ten === 3 || ten === 1 || np ? 'rdt' : '';
     LySound.reach();
-    if (neon) { setBg2('bg_neon_ct', true); flash(160); LySound.kyuin(); R.add('neon'); }
+    if (neon) { setBg2('bg_neon_ct_v', false, 'brightness(.62)'); flash(160);   // ly1.7：縦長の絵（図柄が見えるように少し暗く）
+      LySound.kyuin(); R.add('neon'); }
     if (omd) setTimeout(() => { Fx.pop('phone_omedeto.webp', { x: 85, y: 24, w: 17, ms: 1500, glow: '#fff' }); LySound.pokyun(true); }, 600);   // 小さく右上に（当たり確定）
     const t2 = setInterval(() => setDigit(1, r7()), 90);
     if (fin === 'pw') { await wait(700); clearInterval(t2); $('reachTxt').style.display = 'none'; await pushWoman(); }
@@ -670,7 +681,7 @@ async function present(res) {
     await firstHit(h);
   } finally {
     spinVisual(false); hideCut(); hideBanner(); dim(false); Yaku.reset(); Fx.clearAll(); document.body.classList.remove('fxbusy'); normHold = normSkin(); drawHolds();
-    if (phase === 'PRESENT') { phase = 'NORMAL'; lcdStatus(`${fmt(G.cur)} 回転`, h ? '大当たり終了' : '通常変動中'); }
+    if (phase === 'PRESENT') { phase = 'NORMAL'; lcdStatus(`${fmt(G.cur)} 回転`, h ? '大当たり終了' : '通常変動中'); if (h) randomMiss(); }   // ly1.7：当たりの図柄のまま戻らない
     setControls(); drawStatus();
   }
 }
@@ -752,12 +763,17 @@ async function chinBonus(h) {
   const lt = sc.add('t_lt30.webp', 'top:59%;width:72%;'); setTimeout(() => { Fx.slam(lt, 460, 1.9); LySound.kyuin(); Fx.impact({ color: '#ffe7a0', px: 6 }); }, 380);   // ly1.4：「LT3.0プラス 発動!?」
   await wait(1300); lt.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' }); setTimeout(() => lt.remove(), 210);
   // 小さい魚：10匹前後が左右に泳ぐ
-  const pres = !h.up ? null : (testMode && TF.chinPres) ? TF.chinPres : rnd() < 0.4 ? 'fish' : 'eel'; TF.chinPres = null;
+  // ly1.7：昇格の見せ方：光る魚70%・同じ魚しかいない10%・いきなり光る10%・横顔10%（違和感は昇格の時だけ＝出たら確定）
+  const pr = rnd();
+  const pres = !h.up ? null : (testMode && TF.chinPres) ? TF.chinPres : pr < 0.7 ? 'fish' : pr < 0.8 ? 'same' : pr < 0.9 ? 'eel' : 'profile'; TF.chinPres = null;
   const spIdx = pres === 'fish' ? 2 + Math.floor(rnd() * 5) : -1, spKind = rnd() < 0.5 ? 'gold' : 'rb';
+  const FISH = ['fish_clown', 'fish_blue'], sameKind = FISH[Math.floor(rnd() * 2)];
+  const kinds = Array.from({ length: 10 }, (_, k) => pres === 'same' ? sameKind : FISH[k % 2]);
+  if (pres !== 'same') for (let k = kinds.length - 1; k > 0; k--) { const j = Math.floor(rnd() * (k + 1)); [kinds[k], kinds[j]] = [kinds[j], kinds[k]]; }   // ふだんは必ず2種類が混ざる
   const fishes = [];
   for (let k = 0; k < 10; k++) {
     const f = document.createElement('img'); const right = rnd() < 0.5;
-    f.src = rnd() < 0.5 ? 'fish_clown.webp' : 'fish_blue.webp'; f.alt = '';
+    f.src = kinds[k] + '.webp'; f.alt = '';
     const y = 50 + rnd() * 32, w = 9 + rnd() * 4, dur = 2600 + rnd() * 2200;
     f.style.cssText = `position:absolute;top:${y}%;left:0;width:${w}%;pointer-events:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.4));`;
     sc.el.appendChild(f);
@@ -765,8 +781,8 @@ async function chinBonus(h) {
     f.animate([{ transform: from }, { transform: to }], { duration: dur, delay: k === spIdx ? 900 : rnd() * 1500, iterations: Infinity, fill: 'backwards' });
     if (k === spIdx) {                                               // 金 or 虹に光る魚（RUSH確定）
       f.style.width = '14%'; f.style.top = '66%';
-      f.style.filter = spKind === 'gold' ? 'sepia(1) saturate(5) brightness(1.3) drop-shadow(0 0 10px #ffd54a) drop-shadow(0 0 22px #ffb000)' : 'drop-shadow(0 0 10px #fff) drop-shadow(0 0 22px #ff8af0)';
-      if (spKind === 'rb') f.classList.add('hueAnim');
+      f.style.filter = spKind === 'gold' ? 'sepia(1) saturate(5) brightness(1.3) drop-shadow(0 0 10px #ffd54a) drop-shadow(0 0 22px #ffb000)' : '';
+      if (spKind === 'rb') f.classList.add('hueGlow');   // ly1.7：虹は光の輪ごと色が回る（青い魚でも見えるように明るく）
       // ly1.3：光の輪がふわっと脈打つ（少しだけ）＋泳いできたらキラッ
       f.animate([{ opacity: 1 }, { opacity: .75 }, { opacity: 1 }], { duration: 700, iterations: Infinity });
       setTimeout(() => LySound.kira(), 1300);
@@ -775,6 +791,12 @@ async function chinBonus(h) {
   }
   const rt = txtDiv(sc, '', '52%', '11cqw');
   // ly1.4：昇格：背景が千束とたきなの横顔 →「FINAL」→ ピンクの GET が1つずつ4つ → チンアナゴが光る
+  const glowEel = async () => {                                         // ly1.7：横顔を通らずにチンアナゴが光る
+    rt.innerHTML = ''; ctx.remove();
+    eel.style.filter = EEL_ON; LySound.chinGlow(); flash(260); lamp('rainbow', 1600); Fx.vibe([80, 40, 160]); shake(8);
+    eel.animate([{ transform: 'translate(-50%,-50%) scale(1)' }, { transform: 'translate(-50%,-50%) scale(1.06)' }, { transform: 'translate(-50%,-50%) scale(1)' }], { duration: 300, iterations: 3 });
+    await wait(1400);
+  };
   const lightUp = async () => {
     rt.innerHTML = ''; ctx.remove();
     const bp = document.createElement('div'); bp.style.cssText = 'position:absolute;inset:0;background:url(bg_chin_profile.webp) center/cover;opacity:0;';
@@ -798,7 +820,9 @@ async function chinBonus(h) {
     await wait(TM.chinRound);
     if (r === litAt) {
       if (pres === 'fish') { await wait(400); R.add('chinFish'); }
-      await lightUp(); lit = true;
+      if (pres === 'same') { await wait(400); R.add('chinSame'); }
+      if (pres === 'profile') await lightUp(); else await glowEel();
+      lit = true;
     }
   }
   await sc.out(140);
@@ -878,7 +902,7 @@ function rush(startPay, h, quick = false) {
     phase = 'RPRESENT'; R.add('rushes'); setControls();
     Object.assign(RS, { mode: h.startMode || 'A', total: startPay, net: rushGainSum, bonus: 1, udBest: 0, udN: 0, hist: [], h, done, q: [], cur: null });
     RS.reachedB = RS.mode === 'B' ? 1 : 0; RS.latent = null; $('hist').innerHTML = '';
-    if (!quick) { LySound.rushStart(); LySound.j3000(); setBg2('bg_rainbow'); await cut('logo_rush', TM.rushLogo); setBg2(null); await cut('rush_start', TM.rushStart); }   // ly1.5：LycoRecoのロゴは出さない
+    if (!quick) { LySound.rushStart(); LySound.j3000(); setBg2('bg_rainbow'); await cut('logo_rush', TM.rushLogo); setBg2(null); await cut('rush_start_v', TM.rushStart); }   // ly1.5：LycoRecoのロゴは出さない
     setBg('bg_rush'); Stage.set('rush'); $('cab').classList.add('rush'); lcdStatus(null); document.body.classList.add('inRush'); document.body.classList.remove('fxbusy');   // ly1.0：初当たりから入った時も保留・HUDを出す
     $('hudLeft').style.display = 'none'; $('hudSt').style.display = 'none'; $('rushBox').style.display = 'none'; $('hist').style.display = 'flex'; $('rHud').style.display = 'block';
     $('statDash').style.display = 'none'; $('rushBar').style.display = 'grid';
@@ -972,6 +996,7 @@ async function rushEvent(ev) {
     const c = RS.cur || {}, o = !f && c.res && c.res.mode === m ? c.res : S.drawRushHit(m, rnd, f || {}, 'def'); c.used = true; o.test = !!f; if (f && f.j66) o.judgeNum = '6or6'; if (f && f.nextB) o.next = 'B';
     try { await rushHit(o, RS.cur || {}); } finally { Fx.clearAll(); hideCut(); hideBanner(); dim(false); Yaku.reset(); drawTarget(null); drawDankon(null); reels.forEach(r => r.classList.remove('lock')); document.body.classList.remove('fxbusy'); }
     RS.mode = o.next; if (RS.mode === 'B') RS.reachedB++;
+    randomMiss();                                                     // ly1.7：当たりの図柄のまま次へ行かない（バラバラの目に戻す）
     RS.st = SPEC.ST_N;
     let added = [];
     if (o.route === 'latent') { RS.latent = { type: 1, units: 1 + o.loops, base: SPEC.PAY.B3000, n: 0 }; RS.q = []; RS.latSkin = null; }
@@ -987,7 +1012,7 @@ async function rushEvent(ev) {
   }
   if (ev === 'REVEAL') {
     try { await reveal(); } finally { Fx.clearAll(); hideCut(); hideBanner(); dim(false); Yaku.reset(); document.body.classList.remove('fxbusy'); }
-    RS.latent = null; RS.st = SPEC.ST_N; RS.q = []; fillQ(); hud(); drawHolds();
+    RS.latent = null; RS.st = SPEC.ST_N; RS.q = []; fillQ(); hud(); drawHolds(); randomMiss();
     G.maxOne = Math.max(G.maxOne || 0, RS.total); afterChange(true);
     phase = 'RUSH'; setLampReady(true); setControls();
     if (keepAuto) startRushAuto();
@@ -1007,7 +1032,7 @@ async function lastSpin() {
 async function rushEnd() {
   stopAuto(); setLampReady(false); LySound.end();
   dim(true, '#000', true); await wait(TM.end); dim(false);
-  setBg('bg_normal'); Stage.set('normal'); $('cab').classList.remove('rush'); document.body.classList.remove('inRush');
+  setBg('bg_normal'); Stage.set('normal'); $('cab').classList.remove('rush'); document.body.classList.remove('inRush'); randomMiss();
   $('hudLeft').style.display = ''; $('rHud').style.display = 'none'; $('hist').style.display = 'none';
   $('statDash').style.display = ''; $('rushBar').style.display = 'none';
   const total = RS.total, best = R.max('maxTotal', total), h = RS.h;
@@ -1049,7 +1074,7 @@ async function bigZugara(n, ms = 1800, rush = true) {   // ly1.3：ミズキ3人
 }
 // 数字だけでドパらせる：画面いっぱいの虹の数字（ly1.0：回る光と粒はなし。揺れとフラッシュだけ）
 function numFx(sc, str, { top = '66%', maxH = 30, set = 'rd', big = false } = {}) {
-  const len = [...String(str)].reduce((a, c) => a + (/\d/.test(c) ? 0.8 : 0.5), 0);
+  const len = [...String(str)].reduce((a, c) => a + (/\d/.test(c) ? 0.8 : c === '+' ? 0.75 : 0.5), 0);
   const h = Math.min(maxH, 100 / len);
   const n = document.createElement('div'); n.style.cssText = `position:absolute;left:0;right:0;top:${top};transform:translateY(-50%);display:flex;justify-content:center;filter:drop-shadow(0 6px 14px rgba(0,0,0,.7));`;
   n.innerHTML = Fx.num(str, set, h); sc.el.appendChild(n);
@@ -1361,7 +1386,7 @@ async function rushHit(o, e) {
   if (big && rnd() < 0.5) { await accent('totsu'); }                                         // 3000以上：突発（一瞬の間 → いきなり）か暗転
   else { const dk = await Fx.dark(big ? 700 : 200, { beam: false, fade: big ? 40 : 80 }); LySound.puchun(); dk.remove(); if (big) { flash(260); shake(10); } }
   spinVisual(false); setDigits(o.num, o.num, o.num); reels.forEach(r => r.classList.remove('lock'));
-  reels.forEach(r => r.classList.add('win')); setTimeout(() => reels.forEach(r => r.classList.remove('win')), 600);
+  if (big) { reels.forEach(r => r.classList.add('win')); setTimeout(() => reels.forEach(r => r.classList.remove('win')), 600); }   // ly1.7：750はすぐロゴが出るので図柄のポンはしない（軽く）
   if (big && o.upNum) {                                         // ly1.4：偶数で揃ってから 7・S に昇格
     await W(420);
     for (let i = 0; i < 3; i++) { reels.forEach(r => r.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(2.6) drop-shadow(0 0 12px #fff)' }, { filter: 'brightness(1)' }], { duration: 150 })); LySound.tick(); await wait(170); }
@@ -1372,8 +1397,8 @@ async function rushHit(o, e) {
   let ud = 0;
   const goUD = async (op) => { ud = await ultimate(o, op); };
   if (!big) {
-    setBg2('bg_rainbow'); LySound.stHit(); flash(140); lamp('green', 900);
-    showCut('logo_750', { clear: true }); $('reels').style.opacity = 0;   // ly1.3：750のロゴの間は図柄を消す
+    LySound.stHit(); showCut('logo_750', { clear: true }); $('reels').style.opacity = 0;   // ly1.7：ロゴ → 次のフレームで背景（同時に出すと重い）
+    await nextFrame(); setBg2('bg_rainbow'); flash(140); lamp('green', 900);   // ly1.3：750のロゴの間は図柄を消す
     TF.wal2 = false;   // ly1.6：750のロゴの時の小さい金のウォールナット（モード示唆）はなくした
     await W(TM.l750);
     if (promo === '3000') {
@@ -1500,8 +1525,8 @@ async function episode() {
   const c = sc.add('ep_chinanago.webp', 'top:61%;height:76%;width:auto;'); Fx.slam(c, 520, 1.5);
   flash(220); Fx.impact({ px: 10 }); LySound.kira(); LySound.kyuin(); lamp('rainbow', 2400); premia(4200); Fx.vibe([80, 40, 160]);
   await W(1200); sc.clear();
-  const s2 = Fx.scene(null, { wide: 'ep_congrats_takina', wideTop: '52%' }); LySound.fanfare(); Fx.impact({ color: '#bfe8ff', px: 8 });
-  s2.el.querySelectorAll('img').forEach(im => im.animate([{ transform: 'translateY(-50%) scale(1.12)', filter: 'brightness(1.8)' }, { transform: 'translateY(-50%) scale(1)', filter: 'brightness(1)' }], { duration: 700, easing: 'cubic-bezier(.2,.9,.2,1)' }));
+  const s2 = Fx.scene(null, { bgimg: 'ep_congrats_takina_v', bgZoom: [1, 1.03], rays: false, sparkle: false }); LySound.fanfare(); Fx.impact({ color: '#bfe8ff', px: 8 });   // ly1.7：縦長の絵
+  s2.el.animate([{ filter: 'brightness(1.8)' }, { filter: 'brightness(1)' }], { duration: 700, easing: 'cubic-bezier(.2,.9,.2,1)' });
   await W(1300); await s2.out(180);
 }
 
@@ -1634,13 +1659,14 @@ async function uwanose(amt) {                                          // 入賞
   LySound.gashan(); setTimeout(() => { shake(8); LySound.kyuin(); }, 450);
   await W(1400);
   const d2 = await Fx.dark(300, { beam: false, fade: 0 }); s1.clear(); LySound.puchun();
-  const s2 = Fx.scene(null, { wide: 'card_parfait', wideTop: '50%' }); d2.remove(); LySound.jingle('takina');      // ly1.3：パフェのたきな
-  const tt = s2.add('t_doudesu.webp', 'top:32%;width:96%;'); Fx.slam(tt, 440, 1.8); Fx.impact({ color: '#ffe7a0', px: 6 });
-  await W(700);
-  const f1 = s2.add('fuki_hot.webp', 'top:58%;left:26%;width:50%;'); Fx.slam(f1, 300, 1.6); LySound.tick(); await W(320);
-  const f2 = s2.add('fuki_premium.webp', 'top:57%;left:74%;width:50%;'); Fx.slam(f2, 300, 1.6); LySound.tick(); await W(450);
-  if (amt === SPEC.PAY.UD) { const n3 = s2.add('num3000_rb.webp', 'top:77%;width:84%;'); Fx.slam(n3, 460, 1.8); } else numFx(s2, amt, { top: '76%', maxH: 30, big: true });
-  const b = s2.add('t_bonusdesu.webp', 'top:92%;width:84%;'); Fx.slam(b, 420, 1.4);
+  // ly1.7：縦長のパフェの絵。「どうです!」は先に大きく出して消す → たきなの顔は隠さない
+  const s2 = Fx.scene(null, { bgimg: 'card_parfait_v', bgZoom: [1, 1.03], rays: false, sparkle: false }); d2.remove(); LySound.jingle('takina');
+  const tt = s2.add('t_doudesu.webp', 'top:52%;width:96%;'); Fx.slam(tt, 440, 1.8); Fx.impact({ color: '#ffe7a0', px: 6 });
+  await W(750); tt.animate([{ opacity: 1, transform: 'translate(-50%,-50%) scale(1)' }, { opacity: 0, transform: 'translate(-50%,-50%) scale(1.25)' }], { duration: 220, fill: 'forwards' }); await W(200);
+  const f1 = s2.add('fuki_hot.webp', 'top:31%;left:19%;width:35%;'); Fx.slam(f1, 300, 1.6); LySound.tick(); await W(320);
+  const f2 = s2.add('fuki_premium.webp', 'top:31%;left:81%;width:35%;'); Fx.slam(f2, 300, 1.6); LySound.tick(); await W(450);
+  if (amt === SPEC.PAY.UD) { const n3 = s2.add('num3000_rb.webp', 'top:72%;width:84%;'); Fx.slam(n3, 460, 1.8); } else numFx(s2, amt, { top: '71%', maxH: 30, big: true });
+  const b = s2.add('t_bonusdesu.webp', 'top:88%;width:84%;'); Fx.slam(b, 420, 1.4);
   Fx.impact({ px: 9 }); LySound.plus(); lamp('rainbow', 1600); Fx.vibe([80, 40, 160]);
   await W(1700); await s2.out(150);
 }
@@ -1760,13 +1786,13 @@ function startAuto(mode) {
       }
       if (res.sb && mode === 'HIT') { R.add('sb'); R.pushLog(`${fmt(G.cur)}回転　先バレ（当りオート中スキップ）`); }
     }
-    setDigits(r7(), r7(), r7()); $('stTitle').textContent = `${fmt(G.cur)} 回転`;
+    randomMiss(); $('stTitle').textContent = `${fmt(G.cur)} 回転`;
   }, 36);
 }
 function startRushAuto() {
   if (phase !== 'RUSH') return;
   clearInterval(autoTimer); autoMode = 'RUSH'; setControls(); spinVisual(true);
-  autoTimer = setInterval(() => { if (phase !== 'RUSH') return; const ev = rushStep(); if (ev !== 'MISS') { spinVisual(false); rushEvent(ev); } else setDigits(r7(), r7(), r7()); }, 80);
+  autoTimer = setInterval(() => { if (phase !== 'RUSH') return; const ev = rushStep(); if (ev !== 'MISS') { spinVisual(false); rushEvent(ev); } else randomMiss(); }, 80);
 }
 function rushSkip() {
   if (phase !== 'RUSH') return; stopAuto();
@@ -1788,9 +1814,9 @@ function holdTick() {
   if (phase === 'NORMAL') {
     const res = drawSpin();
     if (res.h || res.sb) { stopHold(true); present(res); return; }
-    spinVisual(true); setDigits(r7(), r7(), r7()); $('stTitle').textContent = `${fmt(G.cur)} 回転`; $('stSub').textContent = '連続回転中';
+    spinVisual(true); randomMiss(); $('stTitle').textContent = `${fmt(G.cur)} 回転`; $('stSub').textContent = '連続回転中';
   } else if (phase === 'RUSH') {
-    const ev = rushStep(); if (ev !== 'MISS') { stopHold(true); rushEvent(ev); return; } spinVisual(true); setDigits(r7(), r7(), r7());
+    const ev = rushStep(); if (ev !== 'MISS') { stopHold(true); rushEvent(ev); return; } spinVisual(true); randomMiss();
   } else stopHold(true);
 }
 function pressStart() {
@@ -1819,6 +1845,15 @@ $('bRushSkip').addEventListener('click', () => rushSkip());
 // 液晶のどこをタップしても PUSH を押せる（液晶のボタンにもタッチが効く）
 $('lcdFrame').addEventListener('pointerdown', (e) => { if (resultClose && !pushResolve) { e.preventDefault(); LySound.unlock(); resultClose(); holdLock = true; return; } if (!pushResolve) return; e.preventDefault(); LySound.unlock(); pushResolve(); holdLock = false; });
 function lampCheck() { if (phase === 'RUSH' && RS.lampReady && !pushResolve) { setLampReady(false); lamp(S.pickLamp(RS.mode, rnd), 1600); return true; } return false; }
+// ly1.7：ボタンを押した感覚（触ると沈む・ごく短い振動）
+function pressFx(el) {
+  let t0 = 0;
+  const down = () => { t0 = performance.now(); el.classList.add('pressed'); Fx.vibe(8); };
+  const up = () => { const d = Math.max(0, 90 - (performance.now() - t0)); setTimeout(() => el.classList.remove('pressed'), d); };
+  el.addEventListener('pointerdown', down); ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => el.addEventListener(ev, up));
+}
+document.querySelectorAll('#dock .dg button').forEach(pressFx); pressFx($('btnWrap'));
+$('lcdFrame').addEventListener('pointerdown', () => { if (pushResolve) Fx.vibe(8); });
 $('btnWrap').addEventListener('click', () => { LySound.unlock(); if (pushResolve) { pushResolve(); return; } if (resultClose) { resultClose(); return; } lampCheck(); });
 // リセット（誤タップ防止の2段階）：今回のセッションだけ0に戻す。通算の記録は残る
 (() => {
@@ -2003,7 +2038,7 @@ const TT = [
     ['Premium', { n: { k: 'PREMIUM', startMode: 'B' } }], ['First（7揃い）', { n: { k: 'FIRST', startMode: 'B' } }], ['チャレンジ成功', { n: { k: 'LYCORIS', ok: true, startMode: 'A' } }], ['チャレンジ失敗', { n: { k: 'LYCORIS', ok: false } }],
   ] },
   { id: 'ch', name: 'チンアナゴ', items: [
-    ['昇格（いきなり光る）', { n: { k: 'CHIN', up: true }, chin: 'eel' }], ['昇格（光る魚）', { n: { k: 'CHIN', up: true }, chin: 'fish' }], ['昇格せず', { n: { k: 'CHIN', up: false } }],
+    ['昇格（いきなり光る）', { n: { k: 'CHIN', up: true }, chin: 'eel' }], ['昇格（光る魚）', { n: { k: 'CHIN', up: true }, chin: 'fish' }], ['昇格（同じ魚しかいない）', { n: { k: 'CHIN', up: true }, chin: 'same' }], ['昇格（横顔）', { n: { k: 'CHIN', up: true }, chin: 'profile' }], ['昇格せず', { n: { k: 'CHIN', up: false } }],
   ] },
   { id: 'rh', name: 'RUSH当たり', items: [
     ['750', { r: A7() }], ['3000（役物の上に3000）', { r: B3() }], ['S揃い', { r: B3(), x: { sss: true } }], ['6が揃う', { r: B3(), x: { num6: true } }],
@@ -2160,11 +2195,15 @@ if (!G.pts) Object.assign(G, { spins: G.spins || 0, pts: [0], ptN: 0, maxChain: 
 if (!R.data.set.mixMig) { R.data.set.mixMig = true; if (R.data.set.sb === 'chisato') R.data.set.sb = 'mix'; R.flush(); }   // ly1.4：おすすめをミックスに（1回だけ）
 setBg('bg_normal'); Yaku.set('on'); setDigits(7, 3, 7); lcdStatus('STANDBY', '長押しハンドル・オートで開始！'); drawAll();
 setTimeout(() => {
-  ['sb_chisato', 'sb_chisato_rb', 'sb_takina', 'sb_mizuki', 'sb_kurumi', 'sb_robota', 'sb_majima', 'sb_ct', 'chin_title', 'chin_bg', 'chin_txt', 'chin_fish', 'bg_rush', 'rush_start', 'judge_chisato', 'judge_majima', 'bg_rainbow', 'bg_rb',
+  ['sb_chisato', 'sb_chisato_rb', 'sb_takina', 'sb_mizuki', 'sb_kurumi', 'sb_robota', 'sb_majima', 'sb_ct', 'chin_title', 'chin_bg', 'chin_txt', 'chin_fish', 'bg_rush', 'rush_start_v', 'judge_chisato', 'judge_majima', 'bg_rainbow', 'bg_rb',
    'logo_rush', 'logo_first', 'logo_750', 'logo_777', 'logo_6000', 'logo_p3000', 'logo_3000', 'logo_ud', 'logo_udget', 'logo_challenge', 'logo_spbonus', 'badge_6000', 'yaku_off', 'yaku_rb', 'yaku_ct', 'ly_btn',
    'num3000_rb', 'bg_rb_party', 'bg_majima_rb', 'bg_majima_green', 'glass_hole', 'bullet_gold', 't_push2', 't_plus3000b', 'bg_sky_rainbow', 'char_dress', 'char_mizuki', 't_jitsuha', 't_balance', 'logo_majimazone', 'logo_majimazone2', 't_junbi', 'roulette', 'bg_roulette_wide', 'fish_clown', 'fish_blue', 'bg_shippai',
-   'logo_ud', 'judge_chisato', 'ex_chisato', 't_start', 'char_yukata', 'bg_yukata', 'card_parfait', 'chin_txt', 'dango_anko', 'dango_mitarashi', 'dango_sanshoku', 'icon_dango', 'air_kurumi', 'bg_roulette', 'ly_d6_new', 'kurumi_case', 'bg_gold_burst', 'fr_premia', 'bg_chin_water', 'bg_chin_profile', 't_lt30', 't_final', 't_get_pink', 't_get', 't_last', 'ch_walnut', 'p6000_choco', 'bg_aquarium', 'ep_sakana', 'ep_chinanago', 'ep_congrats_takina', 'ep_air_phone', 'rs_bg_xmas', 'rs_bg_kurumi', 'rs_bg_hawaii', 'rs_bg_kimono', 'rs_bg_majima', 'band_xmas', 'band_kurumi', 'band_hawaii', 'band_majima', 't_result', 't_rs_amazing', 't_rs_congrats', 't_rs_total', 't_rs_bonus', 't_rs_udmax', 't_hidariuchi', 'yoshi_a_wide', 'yoshi_b_wide', 'sb_mizuki_gold', 'sb_mizuki_rb', 'ch_pushwoman', 'bg_neon_ct', 'bg_lightning', 'cut_chisato_eye', 'cut_takina_eye', 'cut_kurumi_chisato', 'cut_takina_mizuki', 'phone_omedeto']
+   'logo_ud', 'judge_chisato', 'ex_chisato', 't_start', 'char_yukata', 'bg_yukata', 'card_parfait_v', 'ep_congrats_takina_v', 'bg_neon_ct_v', 'chin_txt', 'dango_anko', 'dango_mitarashi', 'dango_sanshoku', 'icon_dango', 'air_kurumi', 'bg_roulette', 'ly_d6_new', 'kurumi_case', 'bg_gold_burst', 'fr_premia', 'bg_chin_water', 'bg_chin_profile', 't_lt30', 't_final', 't_get_pink', 't_get', 't_last', 'ch_walnut', 'p6000_choco', 'bg_aquarium', 'ep_sakana', 'ep_chinanago', 'ep_congrats_takina', 'ep_air_phone', 'rs_bg_xmas', 'rs_bg_kurumi', 'rs_bg_hawaii', 'rs_bg_kimono', 'rs_bg_majima', 'band_xmas', 'band_kurumi', 'band_hawaii', 'band_majima', 't_result', 't_rs_amazing', 't_rs_congrats', 't_rs_total', 't_rs_bonus', 't_rs_udmax', 't_hidariuchi', 'yoshi_a_wide', 'yoshi_b_wide', 'sb_mizuki_gold', 'sb_mizuki_rb', 'ch_pushwoman', 'bg_neon_ct', 'bg_lightning', 'cut_chisato_eye', 'cut_takina_eye', 'cut_kurumi_chisato', 'cut_takina_mizuki', 'phone_omedeto']
     .forEach(n => { const i = new Image(); i.src = n + '.webp'; });
+  // ly1.7：よく出る画像は先に「表示できる形」にしておいて手元に持つ（初めて出す瞬間のカクつき対策）
+  const HOT = ['bg_rainbow', 'logo_750', 'logo_3000', 'logo_6000', 'logo_rush', 'rush_start_v', 'bg_rush', 'bg_rb', 'logo_spbonus', 'logo_challenge', 'yaku_rb', 'yaku_ct', 'num3000_rb', 'bg_blue_target', 'logo_ud', 'rd_plus'];
+  window.__hot = [];
+  HOT.forEach((n, k) => setTimeout(() => { const i = new Image(); i.src = n + '.webp'; window.__hot.push(i); if (i.decode) i.decode().catch(() => {}); }, 400 + k * 120));
 }, 1500);
 R.ready.then(changed => { if (changed && !R.data.set.mixMig) { R.data.set.mixMig = true; if (R.data.set.sb === 'chisato') R.data.set.sb = 'mix'; R.flush(); } if (changed && phase === 'NORMAL' && !testMode) { G = R.data.g; drawAll(); toast('端末に残っていた記録から復元しました'); } });
 window.__ly = { S, R, get G() { return G; }, setTest, TF, queueTest, TT, get testBusy() { return testRunning || testQ.length > 0; }, get phase() { return phase; }, get RS() { return RS; }, get auto() { return autoMode; } };
