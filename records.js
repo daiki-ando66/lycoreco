@@ -16,7 +16,7 @@ const LyRecords = (() => {
   const newPid = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
   // 合計する項目（足し算）と、最大を残す項目
-  const SUM = ['spins', 'hits', 'rushes', 'invest', 'profit', 'used', 'disp', 'bonus', 'modeB', 'udN', 'prem', 'first', 'lyco', 'lycoOk', 'chin', 'chinUp', 'n750', 'n3000', 'judge', 'judgeOk', 'walnut', 'freeze', 'sb', 'sbHit', 'latent'];
+  const SUM = ['spins', 'hits', 'rushes', 'invest', 'profit', 'used', 'disp', 'bonus', 'modeB', 'udN', 'prem', 'first', 'lyco', 'lycoOk', 'chin', 'chinUp', 'n750', 'n3000', 'judge', 'judgeOk', 'walnut', 'walnutOk', 'walnutNg', 'freeze', 'sb', 'sbHit', 'latent'];
   const MAX = ['maxTotal', 'udMax', 'maxHama'];
   function emptyB() { const b = {}; SUM.forEach(k => b[k] = 0); MAX.forEach(k => b[k] = 0); return b; }
   function blank() {

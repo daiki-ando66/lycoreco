@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="app-version" content="ly1.5">
+<meta name="app-version" content="ly1.6">
 <meta name="theme-color" content="#0a0d1c">
 <title>リコリコ（仮）</title>
 <link rel="icon" href="ly_btn.webp">
@@ -137,6 +137,7 @@
   #yaku { position:absolute; left:3%; width:94%; top:-15.2%; z-index:20; pointer-events:none; transition:top .42s cubic-bezier(.5,1.6,.6,1), transform .42s; }
   #yaku.drop { top:40%; transform:scale(1.04); }
   #yaku.drop.low { top:71%; }
+  #yaku.drop.mid { top:46%; }   /* ly1.6：目のアップ・4人集合：上下の顔の帯の間に下ろす */
   body.inResult #yaku { opacity:0; transition:opacity .3s; }
   /* ly1.5：リザルト（液晶の中） */
   #rs { position:absolute; inset:0; z-index:16; display:none; overflow:hidden; background:#05060f; pointer-events:none; }
@@ -154,6 +155,18 @@
   #rs .rsBonL { left:57%; top:76.8%; width:22%; }
   #rs .rsBonN { left:80%; top:75.4%; display:flex; filter:drop-shadow(0 3px 6px rgba(0,0,0,.8)); }
   #rs .rsBand { left:50%; bottom:1%; width:72%; transform:translateX(-50%); filter:drop-shadow(0 3px 8px rgba(0,0,0,.6)); }
+  .howT { width:100%; border-collapse:collapse; font-size:13px; }
+  .howT th { text-align:left; white-space:nowrap; padding:5px 10px 5px 0; color:#ffd54a; font-weight:900; vertical-align:top; }
+  .howT td { padding:5px 0; border-bottom:1px solid rgba(255,255,255,.08); }
+  .howL { margin:0; padding-left:1.3em; font-size:13px; line-height:1.6; } .howL li { margin:3px 0; } .howL b { color:#ffd54a; }
+  .howC { margin:4px 0; font-size:13px; font-weight:900; }
+  #rs.kimono { background:#fff4de; }   /* ly1.6：1万発未満のリザルト（横長の絵を上に） */
+  #rs.kimono .rsBlur { background:#fff4de; filter:none; }
+  #rs.kimono .rsPic { left:0; right:0; height:59.4%; top:10.5%; background-size:100% auto; background-position:center top; }
+  #rs.kimono .rsShade { background:linear-gradient(180deg,transparent 0%,transparent 69%,rgba(6,6,20,.8) 73%,rgba(6,6,20,.95) 80%,rgba(6,6,20,.97) 100%); }
+  #rs.kimono .rsTotL { top:77%; } #rs.kimono .rsTotN { top:74.3%; }
+  #rs.kimono .rsUdL { top:85.5%; } #rs.kimono .rsUdN { top:87.1%; }
+  #rs.kimono .rsBonL { top:88.3%; } #rs.kimono .rsBonN { top:86.9%; }
   #rs .rsBest { position:absolute; right:3%; top:3%; font-size:3.6cqw; font-weight:900; color:#fff2a8; background:rgba(120,20,40,.75); border:1px solid #ffd54a; border-radius:999px; padding:.25em .8em; display:none; }
   #yaku img.logo { display:block; width:100%; height:auto; position:relative; z-index:2; filter:drop-shadow(0 6px 10px rgba(0,0,0,.6)); }
   #yaku img.ct { position:absolute; left:14%; width:72%; bottom:38%; z-index:1; opacity:0; transform:translateY(45%); transition:transform .5s cubic-bezier(.3,1.5,.5,1) .15s, opacity .25s .15s; }
@@ -248,6 +261,7 @@
   #topBar .pill { font-size:9.5px; padding:2px 7px; }
   #topBar .tb { white-space:nowrap; flex:0 0 auto; padding:6px 9px; border-radius:12px; font-weight:900; font-size:12px; color:#fff; border:1px solid #ffb07a; background:linear-gradient(180deg,#ff9a3c,#e8203a); }
   #topBar .tb.dark { border-color:#4a62b8; background:#101a44; }
+  @media (max-width:430px) { #topBar { gap:4px; padding:6px 6px; } #topBar img { height:22px; } #topBar .tb { padding:5px 6px; font-size:11px; } }   /* ly1.6：ボタンが3つになったので */
   #lcdStatus { position:absolute; left:0; right:0; top:74.5%; z-index:6; text-align:center; pointer-events:none; }
   #lcdStatus b { display:block; font-size:7.5cqw; font-weight:900; color:#fff; filter:drop-shadow(0 2px 3px rgba(0,0,0,.9)); letter-spacing:.04em; }
   #lcdStatus span { display:inline-block; margin-top:.4em; font-size:3.6cqw; font-weight:900; color:#fff; background:rgba(0,0,0,.6); padding:.3em 1em; border-radius:999px; }
@@ -431,6 +445,7 @@
     <img src="title.webp" alt="リコリス・リコイル">
     <span class="pill" id="verPill">仮版 ly1.3</span><span class="pill test">🧪 テスト中</span>
     <span class="sp"></span>
+    <button class="tb dark" id="bHow">📖 遊び方</button>
     <button class="tb" id="bData">📊 台データ</button>
     <button class="tb dark" id="bSet">⚙️ 設定</button>
   </header>
@@ -541,6 +556,53 @@
   <div id="dataBody"></div>
 </div></div>
 
+<!-- ly1.6：遊び方 -->
+<div class="modal" id="mHow"><div class="sheet">
+  <div class="sheetHead"><h3>📖 遊び方</h3><button class="x" data-close>✕</button></div>
+  <div class="set">
+    <h4>🎰 スペック</h4>
+    <table class="howT">
+      <tr><th>通常時</th><td>1/259.7</td></tr>
+      <tr><th>RUSH</th><td>1/97.1 × 132回転（継続率 約74.5%）</td></tr>
+      <tr><th>初当たりのRUSH突入</th><td>約50%</td></tr>
+      <tr><th>RUSH中の当たり</th><td>750 ／ 3000 ／ ULTIMATE DRIVE（6000）</td></tr>
+      <tr><th>ULTIMATE DRIVE</th><td>6000から、50%で＋3000ずつ上乗せが続く</td></tr>
+    </table>
+  </div>
+  <div class="set">
+    <h4>🔁 ゲームの流れ</h4>
+    <ol class="howL">
+      <li><b>通常時</b>：左打ちで回して、図柄がそろえば当たり。</li>
+      <li><b>初当たり</b>：7がそろえばRUSHへ。ほかの図柄は「CHALLENGE」でボタンを押して、成功すればRUSHへ。チンアナゴボーナスはラウンド中の昇格でRUSHへ。</li>
+      <li><b>RUSH</b>：右打ちで132回転。当たれば132回転に戻る。当たりは750・3000・ULTIMATE DRIVE。</li>
+      <li><b>3000の当たり</b>：6000への昇格や、払い出しの途中の「真島強襲究極JUDGE」でULTIMATE DRIVEになることも。</li>
+      <li><b>ULTIMATE DRIVE</b>：1ラウンド10発。演出が出れば＋3000の上乗せ。</li>
+      <li><b>リザルト</b>：RUSHが終わると、そのRUSHの合計（TOTAL）が出る。タップで通常時へ。</li>
+    </ol>
+  </div>
+  <div class="set">
+    <h4>🕹 ボタン</h4>
+    <table class="howT">
+      <tr><th>長押しハンドル</th><td>押している間、回り続ける</td></tr>
+      <tr><th>1回転</th><td>1回だけ回す</td></tr>
+      <tr><th>先バレ</th><td>先バレが出るまでオートで回す</td></tr>
+      <tr><th>当りオート</th><td>当たるまでオートで回す</td></tr>
+      <tr><th>RUSHオート</th><td>RUSH中をオートで回す（熱い保留などで止まる）</td></tr>
+      <tr><th>スキップ</th><td>RUSH中のハズレを飛ばして、次の当たり（または終わり）まで進める</td></tr>
+      <tr><th>PUSH</th><td>演出中にボタンが出たら押す</td></tr>
+    </table>
+  </div>
+  <div class="set">
+    <h4>🎨 色の強さ</h4>
+    <p class="howC">保留：白 ＜ 青 ＜ 緑 ＜ 赤 ＜ 金 ＜ 特別な保留</p>
+    <p class="howC">ランプ・ボタン：青 ＜ 緑 ＜ 赤 ＜ 虹</p>
+  </div>
+  <div class="set">
+    <h4>🎯 先バレの設定</h4>
+    <p class="small" style="margin-top:0">設定の「先バレキャラ」で、回転の始めに出る告知キャラを選べます。キャラごとの説明は、選んだ時に設定画面に出ます。</p>
+  </div>
+</div></div>
+
 <!-- 設定 -->
 <div class="modal" id="mSet"><div class="sheet">
   <div class="sheetHead"><h3>⚙️ 設定</h3><button class="x" data-close>✕</button></div>
@@ -619,11 +681,11 @@
 
 <div id="toast"></div>
 
-<script src="spec.js?v=15"></script>
-<script src="studio.js?v=15"></script>
-<script src="sound.js?v=15"></script>
-<script src="records.js?v=15"></script>
-<script src="fx.js?v=15"></script>
-<script src="game.js?v=15"></script>
+<script src="spec.js?v=16"></script>
+<script src="studio.js?v=16"></script>
+<script src="sound.js?v=16"></script>
+<script src="records.js?v=16"></script>
+<script src="fx.js?v=16"></script>
+<script src="game.js?v=16"></script>
 </body>
 </html>
