@@ -9,15 +9,16 @@
 const LySound = (() => {
   const KEY = 'lycoreco:snd';
   let ctx = null, bus = null, noiseBuf = null;
-  let vol = 0.8, muted = false;
-  try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); if (Number.isFinite(+s.vol)) vol = Math.max(0, Math.min(1, +s.vol)); muted = !!s.mute; } catch (e) {}
-  const persist = () => { try { localStorage.setItem(KEY, JSON.stringify({ vol, mute: muted })); } catch (e) {} };
+  let vol = 0.8, muted = false, se = 1, jg = 1;   // ly2.5：vol＝全体、se＝効果音、jg＝演出音（studio.js のジングル）
+  const c01 = (v) => Math.max(0, Math.min(1, +v));
+  try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); if (Number.isFinite(+s.vol)) vol = c01(s.vol); if (Number.isFinite(+s.se)) se = c01(s.se); if (Number.isFinite(+s.jg)) jg = c01(s.jg); muted = !!s.mute; } catch (e) {}
+  const persist = () => { try { localStorage.setItem(KEY, JSON.stringify({ vol, se, jg, mute: muted })); } catch (e) {} };
 
   function ensure() {
     if (!ctx) {
       const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
       ctx = new AC();
-      bus = ctx.createGain(); bus.gain.value = vol;
+      bus = ctx.createGain(); bus.gain.value = vol * se;
       const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 8; comp.knee.value = 6;
       bus.connect(comp); comp.connect(ctx.destination);
       const len = Math.floor(ctx.sampleRate * 1.0); noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
@@ -31,7 +32,7 @@ const LySound = (() => {
     if (document.hidden) { if (ctx.state === 'running') ctx.suspend().catch(() => {}); }
     else if (ctx.state === 'suspended') ctx.resume().catch(() => {});
   });
-  const live = () => !muted && vol > 0.01 && !document.hidden && ensure();
+  const live = () => !muted && vol * Math.max(se, jg) > 0.01 && !document.hidden && ensure();
   const now = () => ctx.currentTime + 0.005;
 
   // ---- 部品 ----
@@ -49,8 +50,8 @@ const LySound = (() => {
   }
   // リゼロの音（studio.js）を鳴らす。消音・音量・裏画面はこちらの設定に合わせる
   function rz(fn, ...a) {
-    if (muted || vol <= 0.01 || document.hidden || typeof LyStudio === 'undefined') return false;
-    try { LyStudio.setVolume(vol); LyStudio[fn](...a); return true; } catch (e) { return false; }
+    if (muted || vol * jg <= 0.01 || document.hidden || typeof LyStudio === 'undefined') return false;
+    try { LyStudio.setVolume(vol * jg); LyStudio[fn](...a); return true; } catch (e) { return false; }
   }
   const NOTE = (n) => 440 * Math.pow(2, (n - 69) / 12);
 
@@ -199,8 +200,9 @@ const LySound = (() => {
     kira, plus, last, j3000, puchun, heart, alarm, kyuin, crack, slash, siren, restart, fanfare, pokyun, beep, holdUp,
     gashan, jingle, judge, vin, freeze, count10, chinGlow, pushWait,
     unlock: ensure, stop, tick, shot, reach, hit, chance, pushOk, pushNg, lamp, rushStart, stHit, coin, ud, result, end, cursor,
-    get volume() { return vol; }, get muted() { return muted; },
-    setVolume(v) { vol = Math.max(0, Math.min(1, +v || 0)); if (bus) bus.gain.value = vol; persist(); },
+    get volume() { return vol; }, get muted() { return muted; }, get seVol() { return se; }, get jgVol() { return jg; },
+    setVolume(v) { vol = c01(+v || 0); if (bus) bus.gain.value = vol * se; persist(); },
+    setPart(k, v) { if (k === 'se') se = c01(+v || 0); else jg = c01(+v || 0); if (bus) bus.gain.value = vol * se; persist(); },
     toggleMute() { muted = !muted; persist(); return muted; }
   };
 })();

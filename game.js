@@ -9,10 +9,11 @@
 //       上乗せ潜伏（JUDGE で 3000 に見せて、次の右打ちで 1/25 の発覚抽選）・告知カスタム・リゼロの音（少し変えたもの）
 // =========================================================================
 'use strict';
-const APP_VERSION = 'ly2.4';
+const APP_VERSION = 'ly2.5';
 const S = LySpec, SPEC = S.SPEC;
 const TITLES = [[0, '店長'], [5000, 'ミズキ'], [10000, 'クルミ'], [20000, 'たきな'], [30000, '千束'], [50000, '平和と混沌のバランスを取り戻す者']];
 const CHANGELOG = [
+  { v: 'ly2.5', d: '2026-12-18', items: ['差玉グラフを「今日のこの台」に（再読み込みしても0に戻りません。日付が変わると0から）', '筐体が揺れても役物が枠の後ろに回らないように', '「台データ」と「マイデータ」を分けました。RUSH履歴の内訳を色つきの札に', '設定の並びを変更（先バレ→自動ボタン→音）。音の詳細で効果音・演出音の音量とイコライザー'] },
   { v: 'ly2.4', d: '2026-12-18', items: ['設定に「自動ボタン」を追加（ボタンが出てから約1秒で自動で押します。虹のボタンは手で押します）'] },
   { v: 'ly2.3', d: '2026-12-18', items: ['ULTIMATE DRIVE中の真島JUDGEのあとのテンポを良く'] },
   { v: 'ly2.2', d: '2026-12-18', items: ['正式版に（「仮版」の表示をなくしました）', 'RUSHに入る時の SPECIAL BONUS の画面をなくして、そのままRUSHへ', 'RUSHオート：先バレで止まったあと、自動で再開するように'] },
@@ -230,7 +231,7 @@ let autoMode = null, autoTimer = null;
 let holding = false, holdTimer = null, holdLock = false;
 
 function flash(ms = 260) { $('flash').animate([{ opacity: .85 }, { opacity: 0 }], { duration: ms }); }
-function shake(px = 6) { $('lcdFrame').animate([{ transform: 'translate(0,0)' }, { transform: `translate(${px}px,-${px / 2}px)` }, { transform: `translate(-${px}px,${px / 2}px)` }, { transform: 'translate(0,0)' }], { duration: 240 }); }
+function shake(px = 6) { Fx.shakeLcd([[0, 0], [px, -px / 2], [-px, px / 2], [0, 0]], 240); }   // ly2.5：役物は枠より前のまま
 async function banner(t1, t2, t3 = '', cls = '', ms = 1400) {
   hideCut();
   const b = $('banner'); b.querySelector('.t1').textContent = t1; const e2 = b.querySelector('.t2'); e2.textContent = t2; e2.className = 't2 ' + cls; b.querySelector('.t3').innerHTML = t3;
@@ -401,10 +402,14 @@ const Slump = (() => {
   const cv = $('slump'); let q = false, lastMs = 0;
   function draw() {
     lastMs = performance.now();
-    const pts = (G.pts && G.pts.length ? G.pts : [0]).slice(); const cur = sessionDiff();
+    // ly2.5：今日のこの台の差玉（マイデータの「今日の差玉グラフ」と同じ線）。再読み込みでも0に戻らず、日付が変わると0から。テスト中は今までどおり座ってから
+    let pts, cur;
+    if (!R.test) { const gr = R.data.graph; pts = (gr && gr.day === R.dayOf() && gr.a && gr.a.length ? gr.a : [0]).slice(); cur = Math.round(R.today().profit / 4); }
+    else { pts = (G.pts && G.pts.length ? G.pts : [0]).slice(); cur = sessionDiff(); }
     if (pts[pts.length - 1] !== cur) pts.push(cur);
     const peak = Math.max(0, ...pts), bottom = Math.min(0, ...pts);
     $('slDiff').textContent = `${cur >= 0 ? '+' : ''}${fmt(cur)}発`; $('slDiff').style.color = cur > 0 ? '#3ee69a' : cur < 0 ? '#ff6b8a' : '#fff';
+    $('slFoot').textContent = R.test ? 'テスト中（座ってから・記録しません）' : '今日のこの台（日付が変わると0から）';
     $('slPeak').textContent = `最高 ${peak >= 0 ? '+' : ''}${fmt(peak)} / 最低 ${fmt(bottom)}`;
     $('slTop').textContent = `最大 ${G.maxChain || 0}連 / ${fmt(G.maxOne || 0)}個`;
     if (document.hidden) return;
@@ -1911,11 +1916,13 @@ document.addEventListener('pointerdown', () => LySound.unlock(), { once: true })
 // 📊 台データ（履歴／直近／マイデータ／称号）
 // =========================================================================
 const DataView = (() => {
-  let tab = 'hist', per = 'day';
+  let tab = 'hist', per = 'day', group = 'unit'; const last = { unit: 'hist', my: 'my' };   // ly2.5：台データ（unit）とマイデータ（my）
   const hm = (t) => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
   function recent() {
     const rs = R.data.rushes.slice(0, 30), lg = R.data.log;
-    return `<div class="h4">RUSH履歴（直近30回）</div><div class="list">${rs.length ? rs.map(r => `<div><span><b class="num">${fmt(r.total)}</b>個　${r.bonus}連${r.ud ? `・UD ${fmt(r.ud)}` : ''}${r.hist ? `<br><span class="sub">${esc(r.hist)}</span>` : ''}</span><span class="sub">${esc(KIND[r.k] || '')}　${hm(r.t)}</span></div>`).join('') : '<div class="empty">まだRUSHの記録がありません</div>'}</div>
+    // ly2.5：内訳は色つきの札（750＝灰・3000＝金・UD＝虹）。種類と時刻は上の行の右に、切れないように
+    const chips = (h) => (String(h || '').match(/UD [\d,]+|[\d,]+/g) || []).map(x => `<i class="rc ${/^UD/.test(x) ? 'ud' : +x.replace(/,/g, '') >= 3000 ? 'g' : ''}">${esc(x)}</i>`).join('');
+    return `<div class="h4">RUSH履歴（直近30回）</div><div class="list rlist">${rs.length ? rs.map(r => `<div><div class="rt"><span><b class="num">${fmt(r.total)}</b>個　${r.bonus}連${r.ud ? `・<span class="udt">UD ${fmt(r.ud)}</span>` : ''}</span><span class="sub"><em class="rk">${esc(KIND[r.k] || '')}</em> ${hm(r.t)}</span></div>${r.hist ? `<div class="rcs">${chips(r.hist)}</div>` : ''}</div>`).join('') : '<div class="empty">まだRUSHの記録がありません</div>'}</div>
       <div class="h4">ログ</div><div class="list">${lg.length ? lg.map(x => `<div><span class="${esc(x.cls || '')}">${esc(x.txt)}</span><span class="sub">${hm(x.t)}</span></div>`).join('') : '<div class="empty">まだ記録がありません</div>'}</div>`;
   }
   // ly2.0：マイデータとランキングは records.js（LyRecords.mountMy・mountRank。ホールのチャットが管理）
@@ -1925,24 +1932,25 @@ const DataView = (() => {
     return `<p class="small" style="margin-top:0">RUSH 1回のTOTALで決まる称号です。いちばん良かったRUSH：<b class="num" style="color:#ffd54a">${fmt(best)}</b></p><div class="list">${rows}</div>`;
   }
   function render() {
-    document.querySelectorAll('#dataTabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+    $('dataTitle').textContent = group === 'my' ? '💰 マイデータ' : '📊 台データ';
+    document.querySelectorAll('#dataTabs button').forEach(b => { b.classList.toggle('gHide', (b.dataset.g || 'unit') !== group); b.classList.toggle('on', b.dataset.tab === tab); });
     if (tab === 'hall' && window.KA && KA.unit) { $('dataBody').innerHTML = '<div id="kaPane"></div>'; KA.mountHallPane($('kaPane')); return; }   // ly1.8
     if (tab === 'my') { R.mountMy($('dataBody')); return; }
     if (tab === 'rank') { R.mountRank($('dataBody')); return; }
     $('dataBody').innerHTML = tab === 'hist' ? `<div class="list">${histRows(R.data.hist.slice(0, 100))}</div>` : tab === 'recent' ? recent() : ttl();
   }
-  $('dataTabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; tab = b.dataset.tab; LySound.cursor(); render(); });
+  $('dataTabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; tab = last[group] = b.dataset.tab; LySound.cursor(); render(); });
   $('dataBody').addEventListener('click', (e) => { const b = e.target.closest('[data-per]'); if (!b) return; per = b.dataset.per; render(); });
-  return { render };
+  function open(g) { group = g; tab = last[g]; render(); }
+  return { render, open };
 })();
-$('dataTabs').insertAdjacentHTML('afterbegin', '<button data-tab="hist">📜 履歴</button>');
-document.querySelector('#dataTabs [data-tab="recent"]').classList.remove('on');
 
 function openModal(id) { $(id).classList.add('open'); pressEnd(); }
 function closeModal(el) { el.classList.remove('open'); }
 document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-close]')) closeModal(m); }));
 $('bHow').addEventListener('click', () => openModal('mHow'));   // ly1.6：遊び方
-$('bData').addEventListener('click', () => { DataView.render(); openModal('mData'); });
+$('bData').addEventListener('click', () => { DataView.open('unit'); openModal('mData'); });
+$('bMy').addEventListener('click', () => { DataView.open('my'); openModal('mData'); });
 $('bSet').addEventListener('click', () => { paintSettings(); openModal('mSet'); });
 
 // =========================================================================
@@ -1967,6 +1975,7 @@ function paintSettings() {
   buildSbSel();
   $('bMute').textContent = LySound.muted ? '🔇 全音：OFF（消音中）' : '🔊 全音：ON';
   $('slVol').value = Math.round(LySound.volume * 100); $('vVol').textContent = Math.round(LySound.volume * 100) + '%';
+  [['seVol', 'slSe', 'vSe'], ['jgVol', 'slJg', 'vJg']].forEach(([k, sl, v]) => { const x = Math.round(LySound[k] * 100); $(sl).value = x; $(v).textContent = x + '%'; });   // ly2.5
   const g = AudioEQ.get(), f = (v) => (v > 0 ? '+' : '') + v + 'dB';
   [['low', 'eqLow', 'vEqLow'], ['mid', 'eqMid', 'vEqMid'], ['high', 'eqHigh', 'vEqHigh']].forEach(([k, s, v]) => { $(s).value = g[k]; $(v).textContent = f(g[k]); });
   $('bAutoBtn').textContent = autoBtnOn() ? '🤖 自動ボタン：ON' : '🤖 自動ボタン：OFF'; $('bAutoBtn').classList.toggle('on', autoBtnOn());
@@ -1974,7 +1983,7 @@ function paintSettings() {
   paintTestBox();
 }
 // 音量・イコライザーは −／＋ ボタン（スクロール中に指が触れて変わらないように）
-['slVol', 'eqLow', 'eqMid', 'eqHigh'].forEach(id => {
+['slVol', 'slSe', 'slJg', 'eqLow', 'eqMid', 'eqHigh'].forEach(id => {
   const r = $(id); r.style.display = 'none';
   const mk = (txt, d) => { const b = document.createElement('button'); b.className = 'btn step'; b.textContent = txt; b.type = 'button';
     b.addEventListener('click', () => { const st = +r.step || 1, v = Math.max(+r.min, Math.min(+r.max, +r.value + d * st)); r.value = v; r.dispatchEvent(new Event('input')); r.dispatchEvent(new Event('change')); });
@@ -1984,8 +1993,14 @@ function paintSettings() {
 $('bMute').addEventListener('click', () => { LySound.toggleMute(); paintSettings(); });
 $('slVol').addEventListener('input', () => { LySound.setVolume($('slVol').value / 100); $('vVol').textContent = $('slVol').value + '%'; });
 $('slVol').addEventListener('change', () => LySound.coin(4));
+// ly2.5：音の詳細（効果音・演出音の割合、イコライザー）
+$('bSndMore').addEventListener('click', () => { const o = $('sndMore').style.display === 'none'; $('sndMore').style.display = o ? 'block' : 'none'; $('bSndMore').textContent = o ? '🎚 音の詳細 ▲' : '🎚 音の詳細 ▼'; });
+$('slSe').addEventListener('input', () => { LySound.setPart('se', $('slSe').value / 100); $('vSe').textContent = $('slSe').value + '%'; });
+$('slSe').addEventListener('change', () => LySound.coin(4));
+$('slJg').addEventListener('input', () => { LySound.setPart('jg', $('slJg').value / 100); $('vJg').textContent = $('slJg').value + '%'; });
+$('slJg').addEventListener('change', () => LySound.jingle('chisato'));
 [['low', 'eqLow', 'vEqLow'], ['mid', 'eqMid', 'vEqMid'], ['high', 'eqHigh', 'vEqHigh']].forEach(([k, s, v]) => $(s).addEventListener('input', () => { AudioEQ.set(k, +$(s).value); const x = +$(s).value; $(v).textContent = (x > 0 ? '+' : '') + x + 'dB'; }));
-$('bSndReset').addEventListener('click', () => { ['low', 'mid', 'high'].forEach(k => AudioEQ.set(k, 0)); LySound.setVolume(0.8); paintSettings(); LySound.hit(); });
+$('bSndReset').addEventListener('click', () => { ['low', 'mid', 'high'].forEach(k => AudioEQ.set(k, 0)); LySound.setVolume(0.8); LySound.setPart('se', 1); LySound.setPart('jg', 1); paintSettings(); LySound.hit(); });
 $('bExport').addEventListener('click', () => {
   const txt = R.exportText(), d = R.dayOf().replace(/-/g, '');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' })); a.download = `lycoreco-records-${d}.json`;

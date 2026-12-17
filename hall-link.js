@@ -139,7 +139,7 @@ const Hall = (() => {
     $('onlineChk').addEventListener('change', () => { R.data.set.online = $('onlineChk').checked; R.flush(); if (R.data.set.online) { flush(); pushBal(true); } });
     $('bSet').addEventListener('click', paintName);
     // 台データに「🏠 ホール」タブ（生涯収支・ホールのランキング）
-    $('dataTabs').insertAdjacentHTML('beforeend', '<button data-tab="hall">🏠 ホール</button>');
+    $('dataTabs').insertAdjacentHTML('beforeend', '<button data-tab="hall" data-g="unit">🏠 ホール</button>');
     setInterval(sync, 1000);
     setTimeout(() => { summary(); flush(); pushBal(false); }, 3000);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && !test()) { KA.wallet.sync(G.balls, G.invest); summary(); pushBal(true); } });

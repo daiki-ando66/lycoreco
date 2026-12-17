@@ -81,8 +81,17 @@ const Fx = (() => {
   function impact({ color = '#fff', px = 9, n = 70 } = {}) {
     const f = div(root(), `position:absolute;inset:0;background:${color};pointer-events:none;z-index:30;`);
     f.animate([{ opacity: .92 }, { opacity: 0 }], { duration: 520, easing: 'ease-out', fill: 'forwards' }); setTimeout(() => f.remove(), 560);
-    const fr = $('lcdFrame');
-    fr.animate([{ transform: 'translate(0,0)' }, { transform: `translate(${px}px,${-px / 2}px)` }, { transform: `translate(${-px}px,${px / 2}px)` }, { transform: `translate(${px / 2}px,${px / 3}px)` }, { transform: 'translate(0,0)' }], { duration: 300 });
+    shakeLcd([[0, 0], [px, -px / 2], [-px, px / 2], [px / 2, px / 3], [0, 0]], 300);
+  }
+  // ly2.5：揺れ。液晶と役物を別々に同じだけ動かす（枠ごと動かすと役物が筐体の枠の後ろに回るため）。
+  //   translate を使うので、役物の落ちた時の拡大（transform）とぶつからない
+  function shakeLcd(pts, ms) {
+    if (window.CSS && CSS.supports && CSS.supports('translate', '1px 1px')) {
+      const kf = pts.map(([x, y]) => ({ translate: `${x}px ${y}px` }));
+      ['lcd', 'yaku'].forEach(id => { const e = $(id); if (e) e.animate(kf, { duration: ms }); });
+    } else {
+      $('lcdFrame').animate(pts.map(([x, y]) => ({ transform: `translate(${x}px,${y}px)` })), { duration: ms });
+    }
   }
   // 暗転→無音の静止。真ん中に金の線が走る
   async function dark(ms = 900, { beam = true, fade = 260 } = {}) {
@@ -120,5 +129,5 @@ const Fx = (() => {
   } catch (e) {}
   function clearAll() { const r = root(); if (r) r.innerHTML = ''; }
   function vibe(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
-  return { base, scene, slam, slide, reveal, impact, dark, num, pop, clearAll, vibe, wait };
+  return { base, scene, slam, slide, reveal, impact, shakeLcd, dark, num, pop, clearAll, vibe, wait };
 })();

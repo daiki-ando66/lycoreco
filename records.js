@@ -255,7 +255,9 @@ const LyRecords = (() => {
     st.textContent = `.lyHead{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;padding:6px 2px 8px}.lyHead i{display:block;font-style:normal;font-size:10px;color:var(--mute)}.lyHead .big{font-size:24px;font-weight:900;font-variant-numeric:tabular-nums}.lyHead .rk{text-align:right}.lyHead .rk b{font-size:15px;font-weight:900;color:#ffd54a}
 .lyg{border-radius:12px;background:rgba(3,7,24,.7);border:1px solid var(--line);padding:8px 9px;margin-bottom:6px}.lygh{display:flex;justify-content:space-between;font-size:10px;color:var(--mute)}.lygh b{font-size:12px}
 .lyg svg{display:block;width:100%;margin-top:2px}.lyg text{font-size:9px;fill:var(--mute)}.lyg .g{stroke:#2b3d80;stroke-dasharray:2 4}.lyg .z{stroke:#97a3cf}.lyg .up{stroke:#ffd54a;stroke-width:2;stroke-linecap:round}.lyg .dn{stroke:#ff6b8a;stroke-width:2;stroke-linecap:round}
-.lyg .bp{fill:#3ee69a;opacity:.55;cursor:pointer}.lyg .bn{fill:#ff6b8a;opacity:.55;cursor:pointer}.lyg .on{opacity:1;stroke:#fff;stroke-width:1}.lyg .cl{fill:none;stroke:#ffd54a;stroke-width:2;pointer-events:none}.lygn{font-size:10px;color:var(--mute);margin-top:3px}.lyg .gold{color:#ffd54a}`;
+.lyg .bp{fill:#3ee69a;opacity:.55;cursor:pointer}.lyg .bn{fill:#ff6b8a;opacity:.55;cursor:pointer}.lyg .on{opacity:1;stroke:#fff;stroke-width:1}.lyg .cl{fill:none;stroke:#ffd54a;stroke-width:2;pointer-events:none}.lygn{font-size:10px;color:var(--mute);margin-top:3px}.lyg .gold{color:#ffd54a}
+.lyTop .cell b{font-size:17px}.lyTop .cell small{font-size:10px;color:var(--mute);font-weight:700}
+.lyKv{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;margin-top:8px;padding:6px 10px;border-radius:12px;border:1px solid var(--line);background:rgba(3,7,24,.6)}.lyKvH{grid-column:1/-1;font-size:10.5px;font-weight:900;color:#b9c6ff;padding:2px 0 3px}.lyKv>div:not(.lyKvH){display:flex;justify-content:space-between;align-items:baseline;gap:6px;padding:4px 0;border-top:1px solid #18255a;font-size:11px;color:var(--mute)}.lyKv>div b{font-size:12.5px;color:#fff;font-weight:900;white-space:nowrap}`;
     document.head.appendChild(st);
   }
   function mountMy(root) {
@@ -265,19 +267,22 @@ const LyRecords = (() => {
     let body;
     if (!b || !(b.spins > 0)) body = `<div class="empty">${lab[per]}の記録はまだありません</div>`;
     else {
+      // ly2.5：大事な3つを大きく、残りは「RUSH」「通常時」に分けて小さな表に
       const c = (k, v, cl = '') => `<div class="cell"><i>${k}</i><b class="num ${cl}">${v}</b></div>`;
+      const kv = (k, v) => `<div><span>${k}</span><b class="num">${v}</b></div>`;
       const rate = b.used > 0 ? (b.spins / (b.used / 250)).toFixed(1) : '-';
       const rk = rankTxt(per);
-      const cells = [
-        c('総回転', f0(b.spins)), c('初当たり', b.hits ? `${f0(b.hits)}（1/${(b.spins / b.hits).toFixed(0)}）` : '0'), c('RUSH', f0(b.rushes)),
-        c('RUSH突入率', b.hits ? Math.round(b.rushes / b.hits * 100) + '%' : '-'), c('総獲得出玉', f0(b.disp)), c('最高TOTAL', f0(b.maxTotal)),
-        c('平均TOTAL', b.rushes ? f0(b.disp / b.rushes) : '-'), c('最大連チャン', b.mc ? b.mc + '連' : '-'), c('平均連チャン', b.rushes ? (b.bonus / b.rushes).toFixed(1) + '連' : '-'),
-        c('実測回転率', rate), c('最大ハマり', f0(b.maxHama)), c('平均ハマり', b.hits ? f0(b.spins / b.hits) : '-'),
-        c('UD突入', f0(b.udN)), c('UD最大', b.udMax ? f0(b.udMax) : '-'), c('750／3000', `${f0(b.n750)}／${f0(b.n3000)}`),
-        c('先バレ', b.sb ? `${f0(b.sb)}（${Math.round(b.sbHit / b.sb * 100)}%）` : '0'), c('JUDGE成功', b.judge ? `${f0(b.judgeOk)}／${f0(b.judge)}` : '0'), c('投資', f0(b.invest) + '円')
-      ].join('');
+      const cells = `<div class="grid3 lyTop">${[
+        c('総回転', f0(b.spins)), c('初当たり', b.hits ? `${f0(b.hits)}<small>（1/${(b.spins / b.hits).toFixed(0)}）</small>` : '0'), c('RUSH', `${f0(b.rushes)}${b.hits ? `<small>（${Math.round(b.rushes / b.hits * 100)}%）</small>` : ''}`)].join('')}</div>
+        <div class="lyKv"><div class="lyKvH">RUSH</div>${[
+        kv('総獲得出玉', f0(b.disp)), kv('最高TOTAL', f0(b.maxTotal)), kv('平均TOTAL', b.rushes ? f0(b.disp / b.rushes) : '-'),
+        kv('最大連チャン', b.mc ? b.mc + '連' : '-'), kv('平均連チャン', b.rushes ? (b.bonus / b.rushes).toFixed(1) + '連' : '-'), kv('750／3000', `${f0(b.n750)}／${f0(b.n3000)}`),
+        kv('UD突入', f0(b.udN)), kv('UD最大', b.udMax ? f0(b.udMax) : '-'), kv('JUDGE成功', b.judge ? `${f0(b.judgeOk)}／${f0(b.judge)}` : '0')].join('')}</div>
+        <div class="lyKv"><div class="lyKvH">通常時</div>${[
+        kv('実測回転率', rate), kv('最大ハマり', f0(b.maxHama)), kv('平均ハマり', b.hits ? f0(b.spins / b.hits) : '-'),
+        kv('先バレ', b.sb ? `${f0(b.sb)}（${Math.round(b.sbHit / b.sb * 100)}%）` : '0'), kv('投資', f0(b.invest) + '円')].join('')}</div>`;
       body = `<div class="lyHead"><div><i>${lab[per]}の収支（等価換算）</i><div class="big ${cls(b.profit)}">${yenS(b.profit)}</div></div>${rk ? `<div class="rk"><i>ランキング</i><b>${rk}</b></div>` : ''}</div>
-        ${per === 'd' || per === 'y' ? dayGraph(per, b) : cumGraph(per)}<div class="grid3">${cells}</div>
+        ${per === 'd' || per === 'y' ? dayGraph(per, b) : cumGraph(per)}${cells}
         <p class="small">初当たりの内訳：Premium ${f0(b.prem)}／First ${f0(b.first)}／Lycoris ${f0(b.lyco)}（成功 ${f0(b.lycoOk)}）／チンアナゴ ${f0(b.chin)}（昇格 ${f0(b.chinUp)}）<br>ウォールナット：成功 ${f0(b.walnutOk)}／失敗 ${f0(b.walnutNg)}</p>`;
     }
     const L = data.life, days = Object.keys(L.days).sort().reverse().filter(k => L.days[k].spins > 0).slice(0, 14);
