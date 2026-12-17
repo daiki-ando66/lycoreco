@@ -9,10 +9,11 @@
 //       上乗せ潜伏（JUDGE で 3000 に見せて、次の右打ちで 1/25 の発覚抽選）・告知カスタム・リゼロの音（少し変えたもの）
 // =========================================================================
 'use strict';
-const APP_VERSION = 'ly2.2';
+const APP_VERSION = 'ly2.3';
 const S = LySpec, SPEC = S.SPEC;
 const TITLES = [[0, '店長'], [5000, 'ミズキ'], [10000, 'クルミ'], [20000, 'たきな'], [30000, '千束'], [50000, '平和と混沌のバランスを取り戻す者']];
 const CHANGELOG = [
+  { v: 'ly2.3', d: '2026-12-18', items: ['ULTIMATE DRIVE中の真島JUDGEのあとのテンポを良く'] },
   { v: 'ly2.2', d: '2026-12-18', items: ['正式版に（「仮版」の表示をなくしました）', 'RUSHに入る時の SPECIAL BONUS の画面をなくして、そのままRUSHへ', 'RUSHオート：先バレで止まったあと、自動で再開するように'] },
   { v: 'ly2.1', d: '2026-12-18', items: ['マイデータに「先月」を追加'] },
   { v: 'ly2.0', d: '2026-12-18', items: [
@@ -1578,7 +1579,7 @@ async function udJudge(amt, sc) {
     LySound.plus(); LySound.coin(8); lamp('rainbow', 1800); Fx.vibe([100, 40, 160]);
     await W(1300); await ys.out(160);
   }
-  await hajimari(true); R.add('udJudge');                                       // ly1.4：「始まりだ」は真島の上乗せが決まってから
+  R.add('udJudge');   // ly2.3：UD中はもう始まっているので「始まりだ」は出さない（潜伏の発覚の時だけ出す）
 }
 // ---- ULTIMATE DRIVE 中の確定示唆（上乗せがあるラウンドだけ。ガセなし）----
 const UD_HINTS = ['dango', 'rbnum', 'silent', 'lampoff', 'walnut', 'smallbtn', 'mini', 'chira', 'voice', 'air'];
