@@ -9,10 +9,11 @@
 //       上乗せ潜伏（JUDGE で 3000 に見せて、次の右打ちで 1/25 の発覚抽選）・告知カスタム・リゼロの音（少し変えたもの）
 // =========================================================================
 'use strict';
-const APP_VERSION = 'ly2.7';
+const APP_VERSION = 'ly2.8';
 const S = LySpec, SPEC = S.SPEC;
 const TITLES = [[0, '店長'], [5000, 'ミズキ'], [10000, 'クルミ'], [20000, 'たきな'], [30000, '千束'], [50000, '平和と混沌のバランスを取り戻す者']];
 const CHANGELOG = [
+  { v: 'ly2.8', d: '2026-12-18', items: ['RUSH履歴：上乗せ潜伏が発覚した時、見せていた札がUDの札とだぶって残らないように（出玉は今までどおり正しいです）'] },
   { v: 'ly2.7', d: '2026-12-18', items: ['「今日のこの台」を台番号ごとに（回転率は台ごとに違うため）。この版から数えます'] },
   { v: 'ly2.6', d: '2026-12-18', items: ['台データのいちばん上に「今日のこの台」（回転率・総回転・大当たり・今のハマり）'] },
   { v: 'ly2.5', d: '2026-12-18', items: ['差玉グラフを「今日のこの台」に（再読み込みしても0に戻りません。日付が変わると0から）', '筐体が揺れても役物が枠の後ろに回らないように', '「台データ」と「マイデータ」を分けました。RUSH履歴の内訳を色つきの札に', '設定の並びを変更（先バレ→自動ボタン→音）。音の詳細で効果音・演出音の音量とイコライザー'] },
@@ -882,6 +883,8 @@ function payRush(disp, gain) {
   $('nTotal').animate([{ transform: 'translateY(-50%) scale(1.3)', filter: 'brightness(2)' }, { transform: 'translateY(-50%) scale(1)', filter: 'brightness(1)' }], { duration: 480 }); LySound.coin(Math.min(12, 3 + disp / 750));
   afterChange(true);
 }
+// ly2.8：潜伏の発覚の時、見せていた札（3000、またはUDのあとの潜伏なら前のUD）を消す。発覚したUDの数字にはその分が入っているので、札がだぶらないように
+function dropHist(cls) { for (let i = RS.hist.length - 1; i >= 0; i--) if (RS.hist[i].cls === cls) { RS.hist.splice(i, 1); const sp = $('hist').children[i]; if (sp) sp.remove(); return; } }
 function addHist(label, cls) { RS.hist.push({ label, cls }); const s = document.createElement('span'); s.textContent = label; if (cls) s.className = cls; $('hist').appendChild(s); }
 
 // ---- 保留：通常はいちばん下の白いフクロウ。青＜緑＜赤＜金、特別な保留（ギンちゃん・彼岸花・パフェ・新メニュー）はめったに出ない激アツ ----
@@ -1712,6 +1715,7 @@ async function uwanose(amt) {                                          // 入賞
 async function reveal() {
   const L = RS.latent; spinVisual(false); Yaku.set('off');
   if (L.type !== 2) { R.add('n3000', -1); RS.udN++; }
+  dropHist(L.type === 2 ? 'u' : 'b');
   // ly1.6：発覚はJUDGE成功率の数に入れない（JUDGEルートの成否だけを数える）
   Fx.base(); const d = await blackout(700);                                     // ly1.4：一発告知と同じ暗転
   const s1 = Fx.scene('t_uwanosewa.webp', { bgimg: 'bg_uzu', w: '92%', y: '58%' }); d.remove(); Fx.slam(s1.img, 440, 1.6); LySound.heart(); await W(1150); s1.clear();
