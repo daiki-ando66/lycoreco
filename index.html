@@ -473,6 +473,8 @@
   };
 })();
 </script>
+<style>/* 長押しで文字・画像が選択されたりメニューが出たりしないように */ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none} input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text} img{-webkit-user-drag:none}</style>
+<script>document.addEventListener('contextmenu', function (e) { if (!(e.target.closest && e.target.closest('input,textarea'))) e.preventDefault(); });</script>
 </head>
 <body>
 <div id="newVer">📢 新しいバージョンがあります（タップで更新）</div>
@@ -749,7 +751,7 @@
 <script src="sound.js?v=21"></script>
 <script src="records.js?v=23"></script>
 <script src="fx.js?v=21"></script>
-<script src="game.js?v=31"></script>
+<script src="game.js?v=32"></script>
 <script src="hall-link.js?v=22"></script>   <!-- ly1.9：ホールとのつなぎ（ホールのチャットが管理）。game.js のあと -->
 </body>
 </html>

@@ -13,7 +13,7 @@ const APP_VERSION = 'ly3.0';
 const S = LySpec, SPEC = S.SPEC;
 const TITLES = [[0, '店長'], [5000, 'ミズキ'], [10000, 'クルミ'], [20000, 'たきな'], [30000, '千束'], [50000, '平和と混沌のバランスを取り戻す者']];
 const CHANGELOG = [
-  { v: 'ly3.0', d: '2026-12-21', items: ['RUSHの「LAST」が出ても、まだ当たることがあるように（最後の1回転の当たり・「実は当たり」でもLASTが出ます）', 'ホールの「みんなの履歴」に、当たり・RUSHが出るように', '日付が変わっても総回転が0に戻らないことがあったのを直しました'] },
+  { v: 'ly3.0', d: '2026-12-21', items: ['虹の背景のときは役物も虹に光るように', '「4人集合」「目のアップ」の上下のすき間をなくし、「右を狙え」の千束の文字が見えないように', '長押しで文字や画像が選択されないように', 'RUSHの「LAST」が出ても、まだ当たることがあるように（最後の1回転の当たり・「実は当たり」でもLASTが出ます）', 'ホールの「みんなの履歴」に、当たり・RUSHが出るように', '日付が変わっても総回転が0に戻らないことがあったのを直しました'] },
   { v: 'ly2.9', d: '2026-12-21', items: ['上乗せの「START」が下から動いて見えないように', 'おめでとうスマホはRUSH確定の時だけ', '差玉グラフの右上の「最大」も今日の記録に'] },
   { v: 'ly2.8', d: '2026-12-18', items: ['RUSH履歴：上乗せ潜伏が発覚した時、見せていた札がUDの札とだぶって残らないように（出玉は今までどおり正しいです）'] },
   { v: 'ly2.7', d: '2026-12-18', items: ['「今日のこの台」を台番号ごとに（回転率は台ごとに違うため）。この版から数えます'] },
@@ -289,7 +289,9 @@ const T = (txt, cls = 'rdt') => `<span class="${cls}" style="filter:drop-shadow(
 // ---- 役物：通常は上の枠で赤白青。暗い場面は消灯。当たりは毎回、液晶の真ん中より下まで落ちて虹＋千束＆たきながせり上がる ----
 const Yaku = {
   el: $('yaku'), logo: $('yakuLogo'),
-  set(s) { this.logo.src = `yaku_${s}.webp`; },
+  want: 'on', rbBg: false,
+  set(s) { this.want = s; this.paint(); },
+  paint() { const s = this.rbBg ? 'rb' : this.want, src = `yaku_${s}.webp`; if (!this.logo.src.endsWith(src)) this.logo.src = src; },
   //   ly0.5：落ちている間は背景を変えない（役物で見えないので）。上がってから背景を変える
   //   ly1.4：above＝役物が落ちている間、役物の真上に出す画像（虹の3000＝3000確定）。黒の下敷き（.fxbase）は外して背景を見せる
   async drop(rush = false, bg, above) {
@@ -309,6 +311,14 @@ const Yaku = {
   reset() { this.home(); setBg2(null); $('reels').style.opacity = 1; }
 };
 
+// ly3.0：虹の背景が出ている間は、役物も虹で光らせる（消灯のままにしない）。背景が消えたら元に戻す
+const RB_BG = /bg_(rb|rainbow|sky_rainbow|majima_rb)[._]/;
+setInterval(() => {
+  let on = false;
+  const b2 = $('bg2'); if (b2 && +getComputedStyle(b2).opacity > 0.3 && RB_BG.test(b2.style.backgroundImage)) on = true;
+  if (!on) for (const el of $('fx').querySelectorAll('div[style*="bg_r"], div[style*="bg_sky_rainbow"], div[style*="bg_majima_rb"]')) { if (RB_BG.test(el.style.background || el.style.backgroundImage)) { on = true; break; } }
+  if (on !== Yaku.rbBg) { Yaku.rbBg = on; Yaku.paint(); }
+}, 120);
 // ---- ランプ（モード示唆）：青＜緑＜赤＜虹。左右のLEDも同じ色 ----
 const LAMP = { blue: '#2f7bff', green: '#2fe06a', red: '#ff3355', rainbow: 'rb' };
 let lampTimer = null, lampOff = null;
@@ -622,10 +632,10 @@ async function breakNotice() {
 async function faceNotice(kind) {
   const four = kind === 'four';
   const sc = Fx.scene(null, { bg: four ? 'radial-gradient(ellipse at 50% 55%,#5a0a18 0%,#12020a 72%)' : 'radial-gradient(ellipse at 50% 55%,#0b2f6a 0%,#020612 72%)', halo: false });
-  const band = (src, top, pos, dir) => { const d = document.createElement('div'); d.style.cssText = `position:absolute;left:0;right:0;top:${top};height:30%;background:url(${src}.webp) center ${pos}/cover;box-shadow:0 0 22px rgba(0,0,0,.8);`; sc.el.appendChild(d);
+  const band = (src, top, pos, dir, h = '30%') => { const d = document.createElement('div'); d.style.cssText = `position:absolute;left:0;right:0;top:${top};height:${h};background:url(${src}.webp) center ${pos}/cover;box-shadow:0 0 22px rgba(0,0,0,.8);`; sc.el.appendChild(d);
     d.animate([{ transform: `translateX(${dir * 105}%)` }, { transform: 'translateX(0)' }], { duration: 340, easing: 'cubic-bezier(.2,.9,.3,1)' }); return d; };
-  band(four ? 'cut_kurumi_chisato' : 'cut_chisato_eye', '11%', four ? '30%' : '45%', -1);
-  setTimeout(() => band(four ? 'cut_takina_mizuki' : 'cut_takina_eye', '69%', four ? '30%' : '45%', 1), 140);
+  band(four ? 'cut_kurumi_chisato' : 'cut_chisato_eye', '0', four ? '30%' : '45%', -1, '41%');   // ly3.0：上下のすき間をなくす（後ろが見えないように）
+  setTimeout(() => band(four ? 'cut_takina_mizuki' : 'cut_takina_eye', '69%', four ? '30%' : '45%', 1, '31%'), 140);
   LySound.slash(); await wait(380);
   Yaku.set('on'); Yaku.el.classList.add('drop', 'mid'); LySound.gashan(); shake(9);
   if (four) { Yaku.el.style.filter = 'drop-shadow(0 0 14px #ff2a44) drop-shadow(0 0 30px #ff2a44) brightness(1.15)'; lamp('red', 1300); LySound.alarm(); }
@@ -1187,10 +1197,10 @@ async function hajimari(rb) {                                          //「始�
 async function migiScene(n, short = false) {
   const sc = Fx.scene(null, { bg: '#0b0620', rays: false, sparkle: false });
   const ch = document.createElement('img'); ch.src = 'judge_chisato.webp'; ch.alt = '';
-  ch.style.cssText = 'position:absolute;top:36%;height:88%;left:50%;transform:translate(-53.5%,-50%);filter:saturate(1.1);';   // 上にずらして素材の「千束」の文字は役物の裏へ
+  ch.style.cssText = 'position:absolute;top:27%;height:100%;left:50%;transform:translate(-53.5%,-50%);filter:saturate(1.1);';   // ly3.0：もう少し上・大きくして、素材の「千束」の文字が役物の下からはみ出さないように
   sc.el.appendChild(ch); ch.animate([{ transform: 'translate(-53.5%,-50%) scale(1.12)', opacity: 0 }, { transform: 'translate(-53.5%,-50%) scale(1)', opacity: 1 }], { duration: 420, fill: 'forwards' });
   const lz = document.createElement('div');                                    // 目から右へ伸びる赤い光
-  lz.style.cssText = 'position:absolute;left:49%;top:35.5%;width:60%;height:.8cqw;transform-origin:left center;background:linear-gradient(90deg,#fff 0%,#ff2a44 18%,rgba(255,40,70,.85) 70%,transparent);box-shadow:0 0 10px #ff2a44,0 0 22px rgba(255,40,70,.8);border-radius:1cqw;';
+  lz.style.cssText = 'position:absolute;left:48.5%;top:24.6%;width:60%;height:.8cqw;transform-origin:left center;background:linear-gradient(90deg,#fff 0%,#ff2a44 18%,rgba(255,40,70,.85) 70%,transparent);box-shadow:0 0 10px #ff2a44,0 0 22px rgba(255,40,70,.8);border-radius:1cqw;';
   sc.el.appendChild(lz); lz.animate([{ transform: 'scaleX(0)', opacity: 0 }, { transform: 'scaleX(1)', opacity: 1 }], { duration: 300, delay: short ? 150 : 380, fill: 'both', easing: 'cubic-bezier(.2,.9,.2,1)' });
   const bn = sc.add('t_migiwonerae.webp', 'top:70%;width:104%;'); Fx.slide(bn, 380);
   const cnt = document.createElement('div');
