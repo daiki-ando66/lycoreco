@@ -291,7 +291,7 @@ const Yaku = {
   el: $('yaku'), logo: $('yakuLogo'),
   want: 'on', rbBg: false,
   set(s) { this.want = s; this.paint(); },
-  paint() { const s = this.rbBg ? 'rb' : this.want, src = `yaku_${s}.webp`; if (!this.logo.src.endsWith(src)) this.logo.src = src; },
+  paint() { const s = this.rbBg || this.force ? 'rb' : this.want, src = `yaku_${s}.webp`; if (!this.logo.src.endsWith(src)) this.logo.src = src; },
   //   ly0.5：落ちている間は背景を変えない（役物で見えないので）。上がってから背景を変える
   //   ly1.4：above＝役物が落ちている間、役物の真上に出す画像（虹の3000＝3000確定）。黒の下敷き（.fxbase）は外して背景を見せる
   async drop(rush = false, bg, above) {
@@ -312,11 +312,11 @@ const Yaku = {
 };
 
 // ly3.0：虹の背景が出ている間は、役物も虹で光らせる（消灯のままにしない）。背景が消えたら元に戻す
-const RB_BG = /bg_(rb|rainbow|sky_rainbow|majima_rb)[._]/;
+const RB_BG = /bg_(rb|rainbow|sky_rainbow|majima_rb|aloha)[._]/;
 setInterval(() => {
   let on = false;
   const b2 = $('bg2'); if (b2 && +getComputedStyle(b2).opacity > 0.3 && RB_BG.test(b2.style.backgroundImage)) on = true;
-  if (!on) for (const el of $('fx').querySelectorAll('div[style*="bg_r"], div[style*="bg_sky_rainbow"], div[style*="bg_majima_rb"]')) { if (RB_BG.test(el.style.background || el.style.backgroundImage)) { on = true; break; } }
+  if (!on) for (const el of $('fx').querySelectorAll('div[style*="bg_r"], div[style*="bg_sky_rainbow"], div[style*="bg_majima_rb"], div[style*="bg_aloha"]')) { if (RB_BG.test(el.style.background || el.style.backgroundImage)) { on = true; break; } }
   if (on !== Yaku.rbBg) { Yaku.rbBg = on; Yaku.paint(); }
 }, 120);
 // ---- ランプ（モード示唆）：青＜緑＜赤＜虹。左右のLEDも同じ色 ----
@@ -782,16 +782,39 @@ async function firstHit(h) {
 async function challenge(ok) {
   if (ok && rushSure) { rushSure = false; LySound.pushOk(); lamp('rainbow', 1600); await wait(500); return true; }   // ly1.6／ly2.2：SPECIAL BONUS の画面はなし
   rushSure = false;
+  const alo = ok && (testMode ? !!TF.aloha : rnd() < 0.05); TF.aloha = false;   // ly3.0：RUSHに入る当たりの5%は、失敗に見せてから「アローハ」で復活（RUSHに入る確率は同じ）
   showCut('logo_challenge');
   await wait(TM.chal);
-  await pushWait(ok && rnd() < 0.3 ? 'gold' : 'small'); hideCut();   // ly1.5：PUSHの文字付きは熱い時だけ
-  if (ok) { LySound.pushOk(); lamp('rainbow', 1600); shake(10); await wait(500); }   // ly2.2：SPECIAL BONUS の画面はなし
+  await pushWait(ok && !alo && rnd() < 0.3 ? 'gold' : 'small'); hideCut();   // ly1.5：PUSHの文字付きは熱い時だけ（アローハの時は失敗と同じボタン）
+  if (ok && !alo) { LySound.pushOk(); lamp('rainbow', 1600); shake(10); await wait(500); }   // ly2.2：SPECIAL BONUS の画面はなし
   else {                                                           // 失敗：失敗の絵（暗く沈む）
     LySound.pushNg(); const sc = Fx.scene(null, { bgimg: 'bg_shippai', rays: false, sparkle: false });   // ly1.1：背景の絵1枚だけ
     sc.el.animate([{ opacity: 0, filter: 'brightness(2)' }, { opacity: 1, filter: 'brightness(1)' }], { duration: 450, fill: 'forwards' });
     await wait(TM.ng + 600); await sc.out(250);
+    if (alo) await aloha();
   }
   return ok;
+}
+// ly3.0：アローハ。失敗のあと通常の画面に戻った瞬間、突然ビカビカ光って復活 → RUSH
+async function aloha() {
+  setBg('bg_normal'); setBg2(null); randomMiss(); await wait(550);
+  const fl = document.createElement('div'); fl.style.cssText = 'position:absolute;inset:0;z-index:14;pointer-events:none;';
+  $('fx').appendChild(fl);
+  const C = ['#ff2a6a', '#ffd400', '#2bff7a', '#22d3ff', '#b45cff', '#ffffff'];
+  fl.animate(C.concat(C).map((c, i) => ({ background: c, opacity: i % 2 ? 0.15 : 0.85 })), { duration: 900, easing: 'steps(12)' });
+  Yaku.force = true; Yaku.paint(); LySound.kyuin(); lamp('rainbow', 4200); Fx.vibe([120, 40, 120, 40, 260]); shake(14);
+  await wait(900); fl.remove();
+  const sc = Fx.scene(null, { bgimg: 'bg_aloha', rays: false, sparkle: false, halo: false });
+  const lay = (src, z) => { const d = document.createElement('div'); d.style.cssText = `position:absolute;inset:0;background:url(${src}.webp) center/cover no-repeat;z-index:${z};`; sc.el.appendChild(d); return d; };
+  const ch = lay('ch_aloha', 2), W0 = sc.el.clientWidth, H0 = sc.el.clientHeight, ih = W0 * 1344 / 756;
+  const dy = Math.max(0, Math.round(H0 - ((H0 - Math.max(ih, H0)) / 2 + 0.735 * Math.max(ih, H0)) + 2));   // 絵の下の切れ目を画面の下の端にそろえる
+  ch.animate([{ transform: `translateY(${dy + H0 * 0.45}px)`, opacity: 0 }, { transform: `translateY(${dy - H0 * 0.03}px)`, opacity: 1, offset: 0.7 }, { transform: `translateY(${dy}px)`, opacity: 1 }], { duration: 520, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'both' });
+  LySound.pushOk(); flash(200);
+  await wait(560);
+  const tx = lay('t_aloha', 3); tx.animate([{ transform: `translate(70%,${dy}px) scale(1.6)`, opacity: 0 }, { transform: `translate(0,${dy}px) scale(.94)`, opacity: 1, offset: 0.65 }, { transform: `translate(0,${dy}px) scale(1)`, opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,1.3,.4,1)', fill: 'both' });
+  setTimeout(() => { LySound.ud(); Fx.impact({ px: 14 }); shake(12); Fx.vibe([80, 40, 160]); }, 280);
+  R.add('aloha');
+  await W(1500); await sc.out(200); Yaku.force = false; Yaku.paint();
 }
 // チンアナゴBONUS（ly1.1）：画面の左右の端に消灯したチンアナゴがはじめからいる。光ったらRUSH確定
 //   小さい魚が10匹くらい泳ぐ。たまに金・虹に光る魚が混ざると RUSH確定（その後チンアナゴが光る）
@@ -2091,7 +2114,7 @@ const A7 = (route = 'plain') => ({ kind: 'A', route });
 const TT = [
   { id: 'nm', name: '通常時', items: [
     ['先バレ 千束', { n: { k: 'MISS' }, sb: 'chisato' }], ['先バレ 千束（虹）', { n: { k: 'FIRST', startMode: 'B' }, sb: 'chisato_rb' }], ['先バレ たきな', { n: { k: 'LYCORIS', ok: true }, sb: 'takina' }],
-    ['ミズキ 緑', { n: { k: 'MISS' }, sb: 'mizuki_1' }], ['ミズキ 金', { n: { k: 'LYCORIS', ok: false }, sb: 'mizuki_2' }], ['ミズキ 虹', { n: { k: 'LYCORIS', ok: true }, sb: 'mizuki_4' }],
+    ['RUSHチャレンジ失敗→アローハ', { n: { k: 'LYCORIS', ok: true }, aloha: true }], ['ミズキ 緑', { n: { k: 'MISS' }, sb: 'mizuki_1' }], ['ミズキ 金', { n: { k: 'LYCORIS', ok: false }, sb: 'mizuki_2' }], ['ミズキ 虹', { n: { k: 'LYCORIS', ok: true }, sb: 'mizuki_4' }],
     ['クルミ', { n: { k: 'LYCORIS', ok: true }, sb: 'kurumi' }], ['ロボ太', { n: { k: 'MISS' }, sb: 'robota' }], ['真島SU', { n: { k: 'LYCORIS', ok: true }, sb: 'majima_su' }],
     ['千束&たきな（虹）', { n: { k: 'FIRST', startMode: 'B' }, sb: 'ct_rb' }], ['7テンパイ', { n: { k: 'FIRST', startMode: 'B' } }], ['真島強襲ZONE', { n: { k: 'FIRST', startMode: 'B' }, npre: 'zone' }],
     ['バランス予告', { n: { k: 'LYCORIS', ok: true }, npre: 'balance' }], ['画面破り予告', { n: { k: 'FIRST', startMode: 'B' }, npre: 'break' }], ['デイリーダイアリー保留', { n: { k: 'LYCORIS', ok: true }, hold: 'daily' }],
@@ -2167,7 +2190,7 @@ async function execTest(item) {
   if (sp.tool === 'yaku') { if (phase === 'NORMAL') { await Yaku.drop(false); await wait(800); Yaku.reset(); } return '—'; }
   if (sp.n) {
     if (!(await ensureNormalTest())) return null;
-    TF.next = Object.assign({}, sp.n); TF.sb = sp.sb || 'none'; TF.npre = sp.npre || null; TF.hold = sp.hold || null; TF.chinPres = sp.chin || null; TF.ep = !!sp.ep; TF.neon = !!sp.neon; TF.fin = sp.fin || null; TF.omd = !!sp.omd;
+    TF.next = Object.assign({}, sp.n); TF.sb = sp.sb || 'none'; TF.npre = sp.npre || null; TF.hold = sp.hold || null; TF.chinPres = sp.chin || null; TF.ep = !!sp.ep; TF.neon = !!sp.neon; TF.fin = sp.fin || null; TF.omd = !!sp.omd; TF.aloha = !!sp.aloha;
     const g0 = RS.total; oneSpin(); await waitBusy(); await waitIdle();
     return phase === 'RUSH' ? 'RUSHへ' : (sp.n.k === 'MISS' ? 'ハズレ' : '通常へ');
   }
@@ -2262,7 +2285,7 @@ if (!G.pts) Object.assign(G, { spins: G.spins || 0, pts: [0], ptN: 0, maxChain: 
 if (!R.data.set.mixMig) { R.data.set.mixMig = true; if (R.data.set.sb === 'chisato') R.data.set.sb = 'mix'; R.flush(); }   // ly1.4：おすすめをミックスに（1回だけ）
 setBg('bg_normal'); Yaku.set('on'); setDigits(7, 3, 7); lcdStatus('STANDBY', '長押しハンドル・オートで開始！'); drawAll();
 setTimeout(() => {
-  ['sb_chisato', 'sb_chisato_rb', 'sb_takina', 'sb_mizuki', 'sb_kurumi', 'sb_robota', 'sb_majima', 'sb_ct', 'chin_title', 'chin_bg', 'chin_txt', 'chin_fish', 'bg_rush', 'rush_start_v', 'judge_chisato', 'judge_majima', 'bg_rainbow', 'bg_rb',
+  ['bg_aloha', 'ch_aloha', 't_aloha', 'sb_chisato', 'sb_chisato_rb', 'sb_takina', 'sb_mizuki', 'sb_kurumi', 'sb_robota', 'sb_majima', 'sb_ct', 'chin_title', 'chin_bg', 'chin_txt', 'chin_fish', 'bg_rush', 'rush_start_v', 'judge_chisato', 'judge_majima', 'bg_rainbow', 'bg_rb',
    'logo_rush', 'logo_first', 'logo_750', 'logo_777', 'logo_6000', 'logo_p3000', 'logo_3000', 'logo_ud', 'logo_udget', 'logo_challenge', 'logo_spbonus', 'badge_6000', 'yaku_off', 'yaku_rb', 'yaku_ct', 'ly_btn',
    'num3000_rb', 'bg_rb_party', 'bg_majima_rb', 'bg_majima_green', 'glass_hole', 'bullet_gold', 't_push2', 't_plus3000b', 'bg_sky_rainbow', 'char_dress', 'char_mizuki', 't_jitsuha', 't_balance', 'logo_majimazone', 'logo_majimazone2', 't_junbi', 'roulette', 'bg_roulette_wide', 'fish_clown', 'fish_blue', 'bg_shippai',
    'logo_ud', 'judge_chisato', 'ex_chisato', 't_start', 'char_yukata', 'bg_yukata', 'card_parfait_v', 'ep_congrats_takina_v', 'bg_neon_ct_v', 'chin_txt', 'dango_anko', 'dango_mitarashi', 'dango_sanshoku', 'icon_dango', 'air_kurumi', 'bg_roulette', 'ly_d6_new', 'kurumi_case', 'bg_gold_burst', 'fr_premia', 'bg_chin_water', 'bg_chin_profile', 't_lt30', 't_final', 't_get_pink', 't_get', 't_last', 'ch_walnut', 'p6000_choco', 'bg_aquarium', 'ep_sakana', 'ep_chinanago', 'ep_congrats_takina', 'ep_air_phone', 'rs_bg_xmas', 'rs_bg_kurumi', 'rs_bg_hawaii', 'rs_bg_kimono', 'rs_bg_majima', 'band_xmas', 'band_kurumi', 'band_hawaii', 'band_majima', 't_result', 't_rs_amazing', 't_rs_congrats', 't_rs_total', 't_rs_bonus', 't_rs_udmax', 't_hidariuchi', 'yoshi_a_wide', 'yoshi_b_wide', 'sb_mizuki_gold', 'sb_mizuki_rb', 'ch_pushwoman', 'bg_neon_ct', 'bg_lightning', 'cut_chisato_eye', 'cut_takina_eye', 'cut_kurumi_chisato', 'cut_takina_mizuki', 'phone_omedeto']
