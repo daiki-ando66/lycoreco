@@ -13,7 +13,7 @@ const APP_VERSION = 'ly3.0';
 const S = LySpec, SPEC = S.SPEC;
 const TITLES = [[0, '店長'], [5000, 'ミズキ'], [10000, 'クルミ'], [20000, 'たきな'], [30000, '千束'], [50000, '平和と混沌のバランスを取り戻す者']];
 const CHANGELOG = [
-  { v: 'ly3.0', d: '2026-12-21', items: ['虹の背景のときは役物も虹に光るように', '「4人集合」「目のアップ」の上下のすき間をなくし、「右を狙え」の千束の文字が見えないように', '長押しで文字や画像が選択されないように', 'RUSHの「LAST」が出ても、まだ当たることがあるように（最後の1回転の当たり・「実は当たり」でもLASTが出ます）', 'ホールの「みんなの履歴」に、当たり・RUSHが出るように', '日付が変わっても総回転が0に戻らないことがあったのを直しました'] },
+  { v: 'ly3.0', d: '2026-12-21', items: ['虹の背景のときは役物も虹に光るように', '「4人集合」「目のアップ」で役物が下りる位置を帯のまん中にそろえ、「右を狙え」の千束の文字が見えないように', '長押しで文字や画像が選択されないように', 'RUSHの「LAST」が出ても、まだ当たることがあるように（最後の1回転の当たり・「実は当たり」でもLASTが出ます）', 'ホールの「みんなの履歴」に、当たり・RUSHが出るように', '日付が変わっても総回転が0に戻らないことがあったのを直しました'] },
   { v: 'ly2.9', d: '2026-12-21', items: ['上乗せの「START」が下から動いて見えないように', 'おめでとうスマホはRUSH確定の時だけ', '差玉グラフの右上の「最大」も今日の記録に'] },
   { v: 'ly2.8', d: '2026-12-18', items: ['RUSH履歴：上乗せ潜伏が発覚した時、見せていた札がUDの札とだぶって残らないように（出玉は今までどおり正しいです）'] },
   { v: 'ly2.7', d: '2026-12-18', items: ['「今日のこの台」を台番号ごとに（回転率は台ごとに違うため）。この版から数えます'] },
@@ -307,7 +307,7 @@ const Yaku = {
     if (ab) { ab.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }); setTimeout(() => ab.remove(), 170); }
   },
   async rise() { this.el.classList.remove('drop', 'up', 'low'); await wait(TM.rise); },
-  home() { this.el.classList.remove('drop', 'up', 'low', 'mid'); this.set('on'); $('cab').classList.remove('hitrb'); this.el.style.filter = ''; },
+  home() { this.el.classList.remove('drop', 'up', 'low', 'mid'); this.el.style.top = ''; this.set('on'); $('cab').classList.remove('hitrb'); this.el.style.filter = ''; },
   reset() { this.home(); setBg2(null); $('reels').style.opacity = 1; }
 };
 
@@ -631,17 +631,19 @@ async function breakNotice() {
 // ---- ly1.5：目のアップ／4人集合：上下に顔の帯が入って、役物が真ん中まで下りてくる ----
 async function faceNotice(kind) {
   const four = kind === 'four';
-  const sc = Fx.scene(null, { bg: four ? 'radial-gradient(ellipse at 50% 55%,#5a0a18 0%,#12020a 72%)' : 'radial-gradient(ellipse at 50% 55%,#0b2f6a 0%,#020612 72%)', halo: false });
+  const sc = Fx.scene(null, { bg: '#050308', halo: false });   // ly3.0：役物の左右から見える所は黒に（色つきの後ろが見えないように）
   const band = (src, top, pos, dir, h = '30%') => { const d = document.createElement('div'); d.style.cssText = `position:absolute;left:0;right:0;top:${top};height:${h};background:url(${src}.webp) center ${pos}/cover;box-shadow:0 0 22px rgba(0,0,0,.8);`; sc.el.appendChild(d);
     d.animate([{ transform: `translateX(${dir * 105}%)` }, { transform: 'translateX(0)' }], { duration: 340, easing: 'cubic-bezier(.2,.9,.3,1)' }); return d; };
   band(four ? 'cut_kurumi_chisato' : 'cut_chisato_eye', '0', four ? '30%' : '45%', -1, '41%');   // ly3.0：上下のすき間をなくす（後ろが見えないように）
   setTimeout(() => band(four ? 'cut_takina_mizuki' : 'cut_takina_eye', '69%', four ? '30%' : '45%', 1, '31%'), 140);
   LySound.slash(); await wait(380);
+  { const fr = Yaku.el.parentElement.getBoundingClientRect(), lc = $('lcd').getBoundingClientRect(), H = Yaku.logo.offsetHeight;   // ly3.0：役物を上下の帯のすき間（41%〜69%）のまん中に下ろす（画面の大きさで位置がずれないように）
+    if (H && lc.height) Yaku.el.style.top = Math.round(lc.top - fr.top + lc.height * 0.55 - H / 2) + 'px'; }
   Yaku.set('on'); Yaku.el.classList.add('drop', 'mid'); LySound.gashan(); shake(9);
   if (four) { Yaku.el.style.filter = 'drop-shadow(0 0 14px #ff2a44) drop-shadow(0 0 30px #ff2a44) brightness(1.15)'; lamp('red', 1300); LySound.alarm(); }
   else { lamp('blue', 1300); for (let i = 0; i < 3; i++) setTimeout(() => { Fx.impact({ color: '#5ab8ff', px: 8 }); LySound.crack(); }, 260 + i * 300); }
   await W(1050);
-  Yaku.el.classList.remove('drop', 'mid'); Yaku.el.style.filter = ''; await wait(300); await sc.out(160); R.add(four ? 'npFour' : 'npEyes');
+  Yaku.el.classList.remove('drop', 'mid'); Yaku.el.style.top = ''; Yaku.el.style.filter = ''; await wait(300); await sc.out(160); R.add(four ? 'npFour' : 'npEyes');
 }
 // ---- ly1.5：ファーストPUSHウーマン（リーチ中に真ん中に立って、頭のボタンが光る → 当たり＋RUSH確定）----
 async function pushWoman() {
