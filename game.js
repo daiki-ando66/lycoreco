@@ -13,7 +13,7 @@ const APP_VERSION = 'ly3.0';
 const S = LySpec, SPEC = S.SPEC;
 const TITLES = [[0, '店長'], [5000, 'ミズキ'], [10000, 'クルミ'], [20000, 'たきな'], [30000, '千束'], [50000, '平和と混沌のバランスを取り戻す者']];
 const CHANGELOG = [
-  { v: 'ly3.0', d: '2026-12-21', items: ['ホールの「みんなの履歴」に、当たり・RUSHが出るように', '日付が変わっても総回転が0に戻らないことがあったのを直しました'] },
+  { v: 'ly3.0', d: '2026-12-21', items: ['RUSHの「LAST」が出ても、まだ当たることがあるように（最後の1回転の当たり・「実は当たり」でもLASTが出ます）', 'ホールの「みんなの履歴」に、当たり・RUSHが出るように', '日付が変わっても総回転が0に戻らないことがあったのを直しました'] },
   { v: 'ly2.9', d: '2026-12-21', items: ['上乗せの「START」が下から動いて見えないように', 'おめでとうスマホはRUSH確定の時だけ', '差玉グラフの右上の「最大」も今日の記録に'] },
   { v: 'ly2.8', d: '2026-12-18', items: ['RUSH履歴：上乗せ潜伏が発覚した時、見せていた札がUDの札とだぶって残らないように（出玉は今までどおり正しいです）'] },
   { v: 'ly2.7', d: '2026-12-18', items: ['「今日のこの台」を台番号ごとに（回転率は台ごとに違うため）。この版から数えます'] },
@@ -1031,6 +1031,8 @@ async function rushEvent(ev) {
     return;
   }
   if (ev === 'HIT') {
+    lastShown = false;
+    if (RS.st <= 0 && !TF.quietEnd) { await lastShow(); $('hist').style.opacity = ''; }   // ly3.0：最後の1回転の当たりも LAST から
     RS.bonus++; hud('b');
     const f = testMode ? TF.route : null; TF.route = null;
     let m = RS.mode; if (f && f.kind) m = f.kind === 'A' ? 'A' : 'B';
@@ -1064,11 +1066,18 @@ async function rushEvent(ev) {
 }
 // ly1.3：最終回転：LAST の音とランプで少しだけ溜めて、ハズレで終わる（ガセの演出は増やさない）
 async function lastSpin() {
-  phase = 'RPRESENT'; setControls(); spinVisual(true); LySound.last(); lamp('blue', 1000);   // ly1.6：ハズレで終わるので赤は光らせない
+  phase = 'RPRESENT'; setControls();
+  await lastShow();
+  const n = r7(); setDigits(n, (n % 7) + 1, n === 7 ? 1 : n + 1); LySound.stop(); await wait(500); $('hist').style.opacity = '';
+}
+// ly3.0：LAST の見せ方だけ（最後の1回転で当たる時・「実は当たり」の前でも同じものを出す。LASTが出たら必ずハズレ、にしない）
+let lastShown = false;
+async function lastShow() {
+  spinVisual(true); LySound.last(); lamp('blue', 1000);                                                // ly1.6：赤は光らせない
   $('hist').style.opacity = 0;                                                                         // ly1.6：LAST の画像と履歴が重ならないように
   const d = document.createElement('img'); d.src = 't_last.webp'; d.alt = ''; d.style.cssText = 'position:absolute;left:50%;top:80%;width:56%;transform:translate(-50%,-50%);z-index:12;pointer-events:none;filter:drop-shadow(0 4px 12px rgba(0,0,0,.7));';
   $('fx').appendChild(d); Fx.slam(d, 420, 2);                                                       // ly1.4：LAST の画像
-  await wait(1100); spinVisual(false); const n = r7(); setDigits(n, (n % 7) + 1, n === 7 ? 1 : n + 1); LySound.stop(); await wait(500); d.remove(); $('hist').style.opacity = '';
+  await wait(1100); spinVisual(false); d.remove(); lastShown = true;
 }
 async function rushEnd() {
   stopAuto(); setLampReady(false); LySound.end();
@@ -1333,6 +1342,8 @@ async function payRounds(noise = false, from = 0, tgt = 3000, upHint = false) { 
 
 // ---- 「実は当たりでした!」：当たった瞬間に、わざとRUSH終了のリザルトを出してから復活 ----
 async function fakeResult() {
+  if (!lastShown) { $('nNokori').innerHTML = Fx.num(0, 'gd', 6.2); $('fNokori').classList.remove('last'); await lastShow(); $('hist').style.opacity = ''; }   // ly3.0：本物の終わりと同じく LAST → リザルト（残りも本物の最後と同じ0に見せる）
+  lastShown = false;
   const d = await Fx.dark(700, { beam: false, fade: 200 }); LySound.end(); d.remove();
   await lcdResult({ total: RS.total, bonus: RS.bonus - 1, udBest: RS.udBest, best: false }, 2900);   // ly1.5：液晶のリザルトを出してから復活
   await jitsuAtari();
@@ -2088,7 +2099,7 @@ const TT = [
     ['ST違和感', { r: B3(), x: { pre: 'iwakan' } }], ['ルーレット V', { r: A7(), x: { pre: 'roulette', rou: 'V' } }], ['ルーレット W', { r: B3(), x: { pre: 'roulette', rou: 'W' } }], ['ルーレット 外れ', { gaseRou: true }],
     ['スマホ先読み', { inj: { phone: true }, r: B3('six_ng') }], ['金保留', { inj: { show: 'gold', col: 'gold' }, r: B3() }], ['保留変化（赤）', { r: B3('judge_ng'), x: { hold: 'red' } }], ['ギンちゃん保留', { inj: { show: 'gin', col: 'gin' }, r: UDr(2) }],
     ['750→3000昇格', { r: B3(), x: { promo: '3000' } }], ['750→UD昇格', { r: UDr(1), x: { promo: 'ud' } }], ['ウォールナット 金（外れ）', { r: A7('walnut_ng'), x: { walTier: 'gold' } }], ['ウォールナット 緑（外れ）', { r: A7('walnut_ng'), x: { walTier: 'green' } }], ['ウォールナット 金→UD', { r: UDr(0, 'walnut'), x: { walTier: 'gold' } }],
-    ['ウォールナット 緑→UD', { r: UDr(0, 'walnut'), x: { walTier: 'green' } }], ['ウォールナット 虹→UD', { r: UDr(0, 'walnut'), x: { walTier: 'rb' } }], ['最終回転（LAST）', { last: true }],
+    ['ウォールナット 緑→UD', { r: UDr(0, 'walnut'), x: { walTier: 'green' } }], ['ウォールナット 虹→UD', { r: UDr(0, 'walnut'), x: { walTier: 'rb' } }], ['最終回転（LAST）', { last: true }], ['最終回転で当たり（LAST→当たり）', { lastHit: B3() }],
   ] },
   { id: 'ju', name: '3000→UD', items: [
     ['3000（そのまま）', { r: B3() }], ['煽り→3000', { r: B3('six_ng') }], ['煽り→UD', { r: UDr(1, 'six_ok') }], ['煽り 6000or6000', { r: UDr(0, 'six_ok'), x: { both6: true } }],
@@ -2151,6 +2162,7 @@ async function execTest(item) {
   if (!(await ensureRushTest())) return null;
   const t0 = RS.total;
   if (sp.last) { RS.st = 1; RS.q = [Object.assign(newEntry(), { hit: false, col: 'white', show: 'white', phone: false })]; drawHolds(); rushOne(); await waitBusy(); await waitIdle(); return 'RUSH終了'; }
+  if (sp.lastHit) { setRushFlags(sp.lastHit, {}); RS.st = 1; RS.q = [Object.assign(newEntry(), { hit: true, col: 'white', show: 'white', phone: false })]; drawHolds(); rushOne(); await waitBusy(); await waitIdle(); return '+' + (RS.total - t0); }   // ly3.0
   if (sp.gaseRou) { TF.rouBlue = true; const en = Object.assign(newEntry(), { hit: false, col: 'red', show: 'white', phone: false }); RS.q = [en]; drawHolds(); rushOne(); await waitBusy(); await waitIdle(); return 'ハズレ'; }
   if (sp.inj) {
     TF.route = Object.assign({}, sp.r); const en = Object.assign({ hit: true, col: 'white', show: 'white', phone: false }, sp.inj);
