@@ -9,10 +9,11 @@
 //       上乗せ潜伏（JUDGE で 3000 に見せて、次の右打ちで 1/25 の発覚抽選）・告知カスタム・リゼロの音（少し変えたもの）
 // =========================================================================
 'use strict';
-const APP_VERSION = 'ly2.8';
+const APP_VERSION = 'ly2.9';
 const S = LySpec, SPEC = S.SPEC;
 const TITLES = [[0, '店長'], [5000, 'ミズキ'], [10000, 'クルミ'], [20000, 'たきな'], [30000, '千束'], [50000, '平和と混沌のバランスを取り戻す者']];
 const CHANGELOG = [
+  { v: 'ly2.9', d: '2026-12-21', items: ['上乗せの「START」が下から動いて見えないように', 'おめでとうスマホはRUSH確定の時だけ', '差玉グラフの右上の「最大」も今日の記録に'] },
   { v: 'ly2.8', d: '2026-12-18', items: ['RUSH履歴：上乗せ潜伏が発覚した時、見せていた札がUDの札とだぶって残らないように（出玉は今までどおり正しいです）'] },
   { v: 'ly2.7', d: '2026-12-18', items: ['「今日のこの台」を台番号ごとに（回転率は台ごとに違うため）。この版から数えます'] },
   { v: 'ly2.6', d: '2026-12-18', items: ['台データのいちばん上に「今日のこの台」（回転率・総回転・大当たり・今のハマり）'] },
@@ -414,7 +415,9 @@ const Slump = (() => {
     $('slDiff').textContent = `${cur >= 0 ? '+' : ''}${fmt(cur)}発`; $('slDiff').style.color = cur > 0 ? '#3ee69a' : cur < 0 ? '#ff6b8a' : '#fff';
     $('slFoot').textContent = R.test ? 'テスト中（座ってから・記録しません）' : '今日のこの台（日付が変わると0から）';
     $('slPeak').textContent = `最高 ${peak >= 0 ? '+' : ''}${fmt(peak)} / 最低 ${fmt(bottom)}`;
-    $('slTop').textContent = `最大 ${G.maxChain || 0}連 / ${fmt(G.maxOne || 0)}個`;
+    // ly2.9：右上の「最大」も今日の分（日付が変わると0）。RUSH中はそのRUSHの今の数も入れる
+    { const td = R.test ? null : R.today(), live = phase === 'RUSH' || phase === 'RPRESENT', mc = td ? Math.max(td.mc || 0, live ? RS.bonus : 0) : (G.maxChain || 0), mo = td ? Math.max(td.maxTotal || 0, live ? RS.total : 0) : (G.maxOne || 0);
+      $('slTop').textContent = `最大 ${mc}連 / ${fmt(mo)}個`; }
     if (document.hidden) return;
     const rect = cv.parentElement.getBoundingClientRect(); if (rect.width < 20) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2); cv.width = Math.round(rect.width * dpr); cv.height = Math.round(rect.height * dpr);
@@ -675,7 +678,7 @@ async function present(res) {
     // ly1.5：リーチの背景がネオン（信頼度 約80%）・最後の決め手（PUSHウーマン／稲妻：RUSHになる当たりだけ）・おめでとうのスマホ（当たり）
     const neon = testMode ? !!TF.neon : h ? rnd() < 0.08 : rnd() < notRate(0.08, 0.80, sb);
     const fin = testMode ? TF.fin : toRushOf(h) ? (rnd() < 0.01 ? 'pw' : rnd() < 0.03 ? 'light' : null) : null;
-    const omd = testMode ? !!TF.omd : !!h && rnd() < 0.03;
+    const omd = testMode ? !!TF.omd : !!h && h.rush && rnd() < 0.06;   // ly2.9：おめでとうスマホはRUSH確定の時だけ（回数は今までと同じくらい）
     TF.neon = false; TF.fin = null; TF.omd = false;
     spinVisual(true); const tk = setInterval(() => setDigits(r7(), r7(), r7()), 70);
     await wait(500); clearInterval(tk); reels[0].classList.remove('spin'); setDigit(0, ten); LySound.stop();
@@ -1188,7 +1191,7 @@ async function migiScene(n, short = false) {
   await W(short ? 700 : 1100); sc.clear();
   // ly1.4：START は背景の絵だけ（銃弾の文字は出さない）。画面が落ち着いてから「演出発生で＋3000上乗せ!?」
   const s2 = Fx.scene(null, { wide: 'bg_start', wideTop: '50%' }); LySound.kyuin(); Fx.impact({ color: '#ffd9a0', px: 8 });
-  s2.el.querySelector('img').animate([{ transform: 'translateY(-50%) scale(1.5)', filter: 'brightness(2.4)' }, { transform: 'translateY(-50%) scale(1)', filter: 'brightness(1)' }], { duration: 480, easing: 'cubic-bezier(.2,.9,.2,1)' });
+  s2.el.querySelector('img').animate([{ scale: '1.5', filter: 'brightness(2.4)' }, { scale: '1', filter: 'brightness(1)' }], { duration: 480, easing: 'cubic-bezier(.2,.9,.2,1)' });   // ly2.9：位置（translate）は動かさず、大きさだけ変える（下から上に動いて見えないように）
   await wait(short ? 520 : 640);
   const p = s2.add('t_plus3000b.webp', 'top:84%;width:100%;'); Fx.reveal(p, 400);
   await W(short ? 600 : 900); await s2.out(150);
@@ -2071,7 +2074,7 @@ const TT = [
     ['赤保留', { n: { k: 'FIRST', startMode: 'A' }, hold: 'red' }], ['金保留', { n: { k: 'FIRST', startMode: 'A' }, hold: 'gold' }], ['パフェ保留', { n: { k: 'FIRST', startMode: 'A' }, hold: 'parfait' }],
     ['エピソード（さかな→チンアナゴ）', { n: { k: 'LYCORIS', ok: true }, ep: true }],
     ['目のアップ', { n: { k: 'LYCORIS', ok: true }, npre: 'eyes' }], ['4人集合', { n: { k: 'LYCORIS', ok: false }, npre: 'four' }], ['ネオン（リーチ）', { n: { k: 'FIRST', startMode: 'A' }, neon: true }],
-    ['PUSHウーマン', { n: { k: 'LYCORIS', ok: true }, fin: 'pw' }], ['稲妻', { n: { k: 'LYCORIS', ok: true }, fin: 'light' }], ['おめでとうスマホ', { n: { k: 'LYCORIS', ok: false }, omd: true }],
+    ['PUSHウーマン', { n: { k: 'LYCORIS', ok: true }, fin: 'pw' }], ['稲妻', { n: { k: 'LYCORIS', ok: true }, fin: 'light' }], ['おめでとうスマホ', { n: { k: 'LYCORIS', ok: true }, omd: true }],
     ['Premium', { n: { k: 'PREMIUM', startMode: 'B' } }], ['First（7揃い）', { n: { k: 'FIRST', startMode: 'B' } }], ['チャレンジ成功', { n: { k: 'LYCORIS', ok: true, startMode: 'A' } }], ['チャレンジ失敗', { n: { k: 'LYCORIS', ok: false } }],
   ] },
   { id: 'ch', name: 'チンアナゴ', items: [
