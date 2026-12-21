@@ -566,8 +566,9 @@ function pickNormalPre(h, sb) {                                   // 返り値�
   if (h && h.k === 'CHIN') return null;
   const r = rnd();
   // ly1.5：目のアップ（信頼度 約60%）・4人集合（約70%）を追加
-  if (h) return r < 0.03 && toRushOf(h) ? 'break' : r < 0.08 ? 'balance' : r < 0.16 ? 'zone' : r < 0.22 ? 'eyes' : r < 0.27 ? 'four' : null;   // 画面破りは RUSH になる当たりだけ
-  const z = notRate(0.08, 0.70, sb), b = notRate(0.05, 0.93, sb), e = notRate(0.06, 0.60, sb), f = notRate(0.05, 0.70, sb);
+  // ly3.0：落ちブル音が鳴る演出（バランス予告・4人集合）は RUSH になる当たりの時だけ（ハズレ・RUSHにならない当たりでは出さない）
+  if (h) { const rs = toRushOf(h); return r < 0.03 && rs ? 'break' : r < 0.08 ? (rs ? 'balance' : null) : r < 0.16 ? 'zone' : r < 0.22 ? 'eyes' : r < 0.27 ? (rs ? 'four' : null) : null; }   // 画面破りは RUSH になる当たりだけ
+  const z = notRate(0.08, 0.70, sb), b = 0, e = notRate(0.06, 0.60, sb), f = 0;
   return r < b ? 'balance' : r < b + z ? 'zone' : r < b + z + e ? 'eyes' : r < b + z + e + f ? 'four' : null;
 }
 const txtDiv = (sc, html, top, fs = '8cqw') => { const d = document.createElement('div'); d.style.cssText = `position:absolute;left:50%;width:100%;top:${top};transform:translate(-50%,-50%);text-align:center;font-weight:900;font-size:${fs};`; d.innerHTML = html; sc.el.appendChild(d); return d; };
@@ -739,13 +740,13 @@ async function present(res) {
 async function normalHold(h, sb) {
   const r = rnd(); let c = null;
   if (testMode && TF.hold) { c = TF.hold; TF.hold = null; }
-  else if (h ? r > 0.992 : rnd() < notRate(0.008, 0.945, sb)) c = 'daily';           // デイリーダイアリー保留（当たりがほとんど）
+  else if (h && toRushOf(h) && r > 0.992) c = 'daily';           // デイリーダイアリー保留（ly3.0：落ちブル音が鳴るので RUSH になる当たりの時だけ）
   else if (h) {
     // ly1.3：熱い保留ほど RUSH になる当たりに寄せる（見せ方だけ）。チンアナゴは赤がまれ・金以上なし
     //   ギンちゃん＝RUSH濃厚、リコリス・パフェ＝当たればRUSH濃厚 なので RUSH にならない当たりでは出さない
     if (h.k === 'CHIN') c = r < 0.03 ? 'red' : r < 0.20 ? 'green' : null;
     else if (toRushOf(h)) c = r < 0.02 ? HOLD_SP[Math.floor(rnd() * 4)] : r < 0.20 ? 'gold' : r < 0.50 ? 'red' : r < 0.68 ? 'green' : null;
-    else c = r < 0.004 ? 'menu' : r < 0.064 ? 'gold' : r < 0.284 ? 'red' : r < 0.504 ? 'green' : null;
+    else c = r < 0.004 ? null : r < 0.064 ? 'gold' : r < 0.284 ? 'red' : r < 0.504 ? 'green' : null;
   }
   else c = r < 0.015 ? 'red' : r < 0.095 ? 'green' : null;
   if (!c) return;
@@ -930,6 +931,7 @@ function addHist(label, cls) { RS.hist.push({ label, cls }); const s = document.
 const HOLD_SP = ['gin', 'lycoris', 'parfait', 'menu'];
 const HOLD_RANK = { white: 0, blue: 1, green: 2, red: 3, gold: 4 };
 const holdRank = (c) => HOLD_SP.includes(c) || c === 'daily' ? 5 : HOLD_RANK[c] || 0;
+// ly3.0：通常時の特別な保留（落ちブル音）は RUSH になる当たりの時だけ。RUSHにならない当たりのメニュー保留はやめた
 const holdSrc = (c) => c === 'daily' ? 'logo_daily.webp' : `h_${c}.webp`;   // デイリーダイアリー保留（通常時だけ・まれ）
 // ふつうの保留の見た目：白いフクロウ・カバン・コーヒーカップ（熱さは同じ）
 const holdSkin = () => { const r = rnd(); return r < 0.6 ? 'white' : r < 0.8 ? 'bag' : 'cup'; };
@@ -2120,7 +2122,7 @@ const TT = [
     ['バランス予告', { n: { k: 'LYCORIS', ok: true }, npre: 'balance' }], ['画面破り予告', { n: { k: 'FIRST', startMode: 'B' }, npre: 'break' }], ['デイリーダイアリー保留', { n: { k: 'LYCORIS', ok: true }, hold: 'daily' }],
     ['赤保留', { n: { k: 'FIRST', startMode: 'A' }, hold: 'red' }], ['金保留', { n: { k: 'FIRST', startMode: 'A' }, hold: 'gold' }], ['パフェ保留', { n: { k: 'FIRST', startMode: 'A' }, hold: 'parfait' }],
     ['エピソード（さかな→チンアナゴ）', { n: { k: 'LYCORIS', ok: true }, ep: true }],
-    ['目のアップ', { n: { k: 'LYCORIS', ok: true }, npre: 'eyes' }], ['4人集合', { n: { k: 'LYCORIS', ok: false }, npre: 'four' }], ['ネオン（リーチ）', { n: { k: 'FIRST', startMode: 'A' }, neon: true }],
+    ['目のアップ', { n: { k: 'LYCORIS', ok: true }, npre: 'eyes' }], ['4人集合', { n: { k: 'LYCORIS', ok: true }, npre: 'four' }], ['ネオン（リーチ）', { n: { k: 'FIRST', startMode: 'A' }, neon: true }],
     ['PUSHウーマン', { n: { k: 'LYCORIS', ok: true }, fin: 'pw' }], ['稲妻', { n: { k: 'LYCORIS', ok: true }, fin: 'light' }], ['おめでとうスマホ', { n: { k: 'LYCORIS', ok: true }, omd: true }],
     ['Premium', { n: { k: 'PREMIUM', startMode: 'B' } }], ['First（7揃い）', { n: { k: 'FIRST', startMode: 'B' } }], ['チャレンジ成功', { n: { k: 'LYCORIS', ok: true, startMode: 'A' } }], ['チャレンジ失敗', { n: { k: 'LYCORIS', ok: false } }],
   ] },
