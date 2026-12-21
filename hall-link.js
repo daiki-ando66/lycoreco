@@ -4,6 +4,7 @@
 //   ★このファイルはホールのチャットだけが直します（約束ごと v5）。台のチャットは触らない
 //   ・game.js のあとに読む。game.js の G・R・phase などをそのまま使う
 //   ・ly1.8 では game.js の一番下にあったものを、そのまま移した（ly1.9：「あとで」を灰色に）
+//   ・ly3.0：RUSHの連チャン数・UD回数も共通部品に渡す（ホールの「みんなの履歴」用）
 //   ・ly2.0：ランキングに収支の推移（trend）・実測回転率（rot）・最大連チャン（mc）も送る（人を押した時の詳細用）
 //   ・持ち玉はホール共通の財布。収支・差玉は「座ってから」の増減で出す
 //   ・テスト中は、財布・まとめ・Firebase に一切書かない（KA 側でも止まる）
@@ -56,7 +57,7 @@ const Hall = (() => {
     if (test()) return;
     try { R.max('mc', n0(chains)); } catch (e) {}   // ly2.0：最大連チャン（ホールなしでも残す）
     if (!on) return;
-    KA.track('rush', total);
+    KA.track('rush', total, { chains: n0(chains), ud: n0(udN) });   // ly3.0：みんなの履歴にも（KA側で送る）
     if (!onlineOn() || !(total > 0)) return;
     const id = 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
     const o = onl(); o.outbox.push({ id, p: { disp: n0(total), chains: Math.max(1, n0(chains)), n6000: n0(udN), ts: Date.now(), no: KA.unit } }); o.outbox = o.outbox.slice(-60);
