@@ -4,6 +4,7 @@
 //   ★このファイルはホールのチャットだけが直します（約束ごと v5）。台のチャットは触らない
 //   ・game.js のあとに読む。game.js の G・R・phase などをそのまま使う
 //   ・ly1.8 では game.js の一番下にあったものを、そのまま移した（ly1.9：「あとで」を灰色に）
+//   ・ly3.0：日付が変わったら台の総回転なども0に（先にホールで精算されていても）
 //   ・ly3.0：RUSHの連チャン数・UD回数も共通部品に渡す（ホールの「みんなの履歴」用）
 //   ・ly2.0：ランキングに収支の推移（trend）・実測回転率（rot）・最大連チャン（mc）も送る（人を押した時の詳細用）
 //   ・持ち玉はホール共通の財布。収支・差玉は「座ってから」の増減で出す
@@ -29,6 +30,7 @@ const Hall = (() => {
   function sync() {
     if (!on || !ready || hold) return;
     if (!test()) {
+      if (G.sday !== R.dayOf() && isIdle()) { sessionDay(); try { drawAll(); } catch (e) {} }
       KA.wallet.sync(G.balls, G.invest);
       const a = R.data.life.all, ds = a.spins - lastSp, dh = a.hits - lastHits;
       if (ds > 0) KA.track('spin', ds); if (dh > 0) KA.track('hit', dh);
@@ -44,10 +46,18 @@ const Hall = (() => {
     KA.wallet.resetRef(0);
     const a = R.data.life.all; lastSp = a.spins; lastHits = a.hits;
   }
+  // ly3.0：先にホールや別の台で日付の精算が済んでいると onDayEnd が呼ばれないので、台のセッションの数字（総回転・ハマり・グラフ）は台の側の日付で0に戻す。持ち玉・通算には触らない
+  function sessionDay() {
+    if (test()) return;
+    const d = R.dayOf(); if (G.sday === d) return;
+    if (G.sday) Object.assign(G, { cur: 0, spins: 0, pts: [0], ptN: 0, maxChain: 0, maxOne: 0 });
+    else G.spins = 0;                                                   // 初めて：前の日から続いていた総回転だけ0に
+    G.sday = d; R.flush();
+  }
   function reattach() { if (on && ready && !test()) { attach(); drawAll(); } }
   function onDayEnd() {                                                 // 日付が変わった：財布は共通部品が精算済み。台のセッションも0から
     hold = true;
-    try { stopAuto(); Object.assign(G, { balls: 0, invest: 0, cur: 0, spins: 0, lastV: 0, sit: 0, pts: [0], ptN: 0, maxChain: 0, maxOne: 0 }); R.flush(); } catch (e) {} finally { hold = false; }
+    try { stopAuto(); Object.assign(G, { balls: 0, invest: 0, cur: 0, spins: 0, lastV: 0, sit: 0, pts: [0], ptN: 0, maxChain: 0, maxOne: 0, sday: R.dayOf() }); R.flush(); } catch (e) {} finally { hold = false; }
     KA.wallet.resetRef(0);
     try { lcdStatus('STANDBY', '日付が変わったので精算しました'); drawAll(); } catch (e) {}
     sync();
@@ -131,7 +141,7 @@ const Hall = (() => {
     KA.init({ machine: 'lycoreco', isTest: test, isIdle, onDayEnd,
       onSave: () => { try { if (!test()) { KA.wallet.sync(G.balls, G.invest); R.flush(); summary(); pushBal(true); } } catch (e) {} },
       onLost: () => { hold = true; try { stopAuto(); } catch (e) {} } });
-    attach(); ready = true;
+    sessionDay(); attach(); ready = true;
     // 名前：ホールの名前を使う。リコリコだけで決めていた名前があれば、それを共通にする
     if (!nameOf() && R.data.set.name) KA.setName(R.data.set.name);
     KA.mountHome($('bResetPlay'));
