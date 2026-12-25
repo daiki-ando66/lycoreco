@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="app-version" content="ly3.0">
+<meta name="app-version" content="ly3.1">
 <meta name="theme-color" content="#0a0d1c">
 <title>リコリコ（仮）</title>
 <link rel="icon" href="ly_btn.webp">
@@ -275,15 +275,19 @@
 
   /* ===== ly0.4：リゼロと同じ配置（上のバー・下の固定ドック・数値パネル） ===== */
   body { padding-bottom:calc(150px + env(safe-area-inset-bottom)); }
-  #topBar { position:sticky; top:0; z-index:50; display:flex; align-items:center; gap:6px; padding:6px 8px; margin:0 -6px; background:rgba(8,10,24,.92); backdrop-filter:blur(6px); border-bottom:1px solid #26305e; }
-  #topBar img { height:26px; width:auto; flex:0 0 auto; }
-  #topBar .sp { flex:1; }
-  body.testing #verPill { display:none; }
+  #topBar { position:sticky; top:0; z-index:50; margin:0 -6px; }
+  /* 上の帯：3台で同じ並び・同じ大きさ（‹🏠 → ロゴ → 遊び方 → 台データ → マイデータ → 設定）。色だけ台ごと */
+  .kbar { display:flex; align-items:center; gap:4px; padding:calc(6px + env(safe-area-inset-top)) 6px 6px; background:rgba(8,10,24,.96); border-bottom:1px solid #26305e; }
+  .kbar .kl { height:30px; width:auto; max-width:72px; object-fit:contain; flex:0 0 auto; margin-left:2px; }
+  .kbar .sp { flex:1; }
+  .kbar .kb { flex:0 0 auto; height:32px; padding:0 7px; border-radius:10px; font-size:11px; line-height:1; font-weight:900; white-space:nowrap; color:#fff; border:1px solid #4a62b8; background:#101a44; }
+  .kbar .kb.hot { border-color:#ffb07a; background:linear-gradient(180deg,#ff9a3c,#e8203a); }
+  .kbar .kb.home { font-size:13px; }
+  .kbar .kb:active { transform:scale(.95); }
+  @media (max-width:385px) { .kbar { gap:3px; } .kbar .kl { max-width:58px; } }
+  @media (max-width:350px) { .kbar .kl { display:none; } }
+  body.testing .kbar .kl { display:none; }
   #topBar .pill { font-size:9.5px; padding:2px 7px; }
-  #topBar .tb { white-space:nowrap; flex:0 0 auto; padding:6px 9px; border-radius:12px; font-weight:900; font-size:12px; color:#fff; border:1px solid #ffb07a; background:linear-gradient(180deg,#ff9a3c,#e8203a); }
-  @media (max-width:400px) { #topBar .tbt { display:none; } }   /* ly2.5：ボタンが4つになったので、狭い画面では遊び方・設定は絵だけ */
-  #topBar .tb.dark { border-color:#4a62b8; background:#101a44; }
-  @media (max-width:430px) { #topBar { gap:4px; padding:6px 6px; } #topBar img { height:22px; } #topBar .tb { padding:5px 6px; font-size:11px; } }   /* ly1.6：ボタンが3つになったので */
   #lcdStatus { position:absolute; left:0; right:0; top:74.5%; z-index:6; text-align:center; pointer-events:none; }
   #lcdStatus b { display:block; font-size:7.5cqw; font-weight:900; color:#fff; filter:drop-shadow(0 2px 3px rgba(0,0,0,.9)); letter-spacing:.04em; }
   #lcdStatus span { display:inline-block; margin-top:.4em; font-size:3.6cqw; font-weight:900; color:#fff; background:rgba(0,0,0,.6); padding:.3em 1em; border-radius:999px; }
@@ -319,13 +323,13 @@
   #push { transition:transform .07s, filter .07s; }
   #push.pressed { transform:translateY(1.6cqw) scale(.9); filter:brightness(.8); }
   .bHandle { background:linear-gradient(180deg,#ffc94a,#ff9a1a 55%,#e8650e) !important; color:#1a0d00 !important; border-color:#ffe9a8 !important; touch-action:none; user-select:none; -webkit-user-select:none; }
+  #dock .bHandle { padding:0 4px; font-size:14px; line-height:1.15; }
+  #dock .bHandle small { color:inherit; }
   .bHandle.active { filter:brightness(1.25); box-shadow:0 0 14px #ffc94a; }
-  .bOne { background:linear-gradient(180deg,#3a4466,#1a2036); }
   .bSb { background:linear-gradient(180deg,#ff4d63,#b8102b); }
   .bHit { background:linear-gradient(180deg,#ffb03a,#e8203a); }
   .bReset { background:#0d0f1c; color:#9aa3c8 !important; }
   .bReset.armed { background:#8a1020; color:#fff !important; }
-  .bReset.bHome { background:linear-gradient(180deg,#2a3f8f,#18256a); color:#fff !important; }   /* ly1.8：🏠 ホール */
   .bRushAuto { background:linear-gradient(180deg,#b13ad8,#5a1a8a); }
   .bSkip { background:linear-gradient(180deg,#ffe36b,#ffb000) !important; color:#1a1000 !important; }
   .dg button.on { box-shadow:0 0 0 2px #fff inset, 0 0 14px rgba(255,255,255,.5); }
@@ -479,14 +483,14 @@
 <body>
 <div id="newVer">📢 新しいバージョンがあります（タップで更新）</div>
 <div class="wrap">
-  <header id="topBar">
-    <img src="title.webp" alt="リコリス・リコイル">
-    <span class="pill" id="verPill">ly2.4</span><span class="pill test">🧪 テスト中</span>
+  <header id="topBar" class="kbar">
+    <button class="kb home" id="bResetPlay" aria-label="ホールへ戻る">‹ 🏠</button>
+    <img class="kl" src="title.webp" alt="リコリス・リコイル"><span class="pill test">🧪 テスト中</span>
     <span class="sp"></span>
-    <button class="tb dark" id="bHow">📖<span class="tbt"> 遊び方</span></button>
-    <button class="tb" id="bData">📊 台データ</button>
-    <button class="tb" id="bMy">💰 マイデータ</button>
-    <button class="tb dark" id="bSet">⚙️<span class="tbt"> 設定</span></button>
+    <button class="kb" id="bHow" aria-label="遊び方">📖</button>
+    <button class="kb hot" id="bData">📊 台データ</button>
+    <button class="kb hot" id="bMy">💰 マイデータ</button>
+    <button class="kb" id="bSet" aria-label="設定">⚙️</button>
   </header>
 
   <div class="cab" id="cab">
@@ -566,16 +570,13 @@
 
 <section id="dock">
   <div id="dockMain">
-    <div id="normalControls" class="dg">
-      <button class="bHandle" id="bHandle" style="grid-column:span 2">✋ 長押しハンドル</button>
-      <button class="bOne" id="bOne">1回転</button>
+    <div id="normalControls" class="dg r4">
+      <button class="bHandle" id="bHandle" style="grid-column:span 2">✋ ハンドル<small style="display:block;font-size:10px;font-weight:700;opacity:.8;margin-top:1px">タップで1回転・長押しで連続</small></button>
       <button class="bSb" id="bAutoSb">🔥 先バレ</button>
       <button class="bHit" id="bAutoHit">⚡ 当りオート</button>
-      <button class="bReset" id="bResetPlay">リセット</button>
     </div>
     <div id="rushControls" class="dg r4" style="display:none">
-      <button class="bHandle" id="bHandleR">✋ 長押しハンドル</button>
-      <button class="bSb" id="bRush1">ST 1回転</button>
+      <button class="bHandle" id="bHandleR" style="grid-column:span 2">✋ ハンドル<small style="display:block;font-size:10px;font-weight:700;opacity:.8;margin-top:1px">タップで1回転・長押しで連続</small></button>
       <button class="bRushAuto" id="bRushAuto">⚡ RUSHオート</button>
       <button class="bSkip" id="bRushSkip">💥 スキップ</button>
     </div>
@@ -626,8 +627,7 @@
   <div class="set">
     <h4>🕹 ボタン</h4>
     <table class="howT">
-      <tr><th>長押しハンドル</th><td>押している間、回り続ける</td></tr>
-      <tr><th>1回転</th><td>1回だけ回す</td></tr>
+      <tr><th>ハンドル</th><td>タップで1回転。押している間は回り続ける</td></tr>
       <tr><th>先バレ</th><td>先バレが出るまでオートで回す</td></tr>
       <tr><th>当りオート</th><td>当たるまでオートで回す</td></tr>
       <tr><th>RUSHオート</th><td>RUSH中をオートで回す（熱い保留などで止まる）</td></tr>
@@ -648,7 +648,7 @@
 
 <!-- 設定 -->
 <div class="modal" id="mSet"><div class="sheet">
-  <div class="sheetHead"><h3>⚙️ 設定</h3><button class="x" data-close>✕</button></div>
+  <div class="sheetHead"><h3>⚙️ 設定 <span class="pill" id="verPill">ly3.1</span></h3><button class="x" data-close>✕</button></div>
 
   <div class="set">
     <h4 id="sbHead">🎯 先バレキャラ</h4>
@@ -751,7 +751,7 @@
 <script src="sound.js?v=21"></script>
 <script src="records.js?v=23"></script>
 <script src="fx.js?v=21"></script>
-<script src="game.js?v=35"></script>
-<script src="hall-link.js?v=22"></script>   <!-- ly1.9：ホールとのつなぎ（ホールのチャットが管理）。game.js のあと -->
+<script src="game.js?v=36"></script>
+<script src="hall-link.js?v=23"></script>   <!-- ly1.9：ホールとのつなぎ（ホールのチャットが管理）。game.js のあと -->
 </body>
 </html>
