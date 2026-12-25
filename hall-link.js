@@ -145,7 +145,7 @@ const Hall = (() => {
     // 名前：ホールの名前を使う。リコリコだけで決めていた名前があれば、それを共通にする
     if (!nameOf() && R.data.set.name) KA.setName(R.data.set.name);
     KA.mountHome($('bResetPlay'));
-    $('bResetPlay').classList.add('bHome');
+    $('bResetPlay').textContent = '‹ 🏠';     // ly3.1：上の帯の左端
     $('bNameSave').addEventListener('click', () => { if (setName($('nameIn').value)) toast('名前を決めました'); else toast('名前を入れてください'); });
     $('onlineChk').addEventListener('change', () => { R.data.set.online = $('onlineChk').checked; R.flush(); if (R.data.set.online) { flush(); pushBal(true); } });
     $('bSet').addEventListener('click', paintName);

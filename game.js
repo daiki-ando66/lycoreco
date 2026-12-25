@@ -9,10 +9,11 @@
 //       上乗せ潜伏（JUDGE で 3000 に見せて、次の右打ちで 1/25 の発覚抽選）・告知カスタム・リゼロの音（少し変えたもの）
 // =========================================================================
 'use strict';
-const APP_VERSION = 'ly3.0';
+const APP_VERSION = 'ly3.1';
 const S = LySpec, SPEC = S.SPEC;
 const TITLES = [[0, '店長'], [5000, 'ミズキ'], [10000, 'クルミ'], [20000, 'たきな'], [30000, '千束'], [50000, '平和と混沌のバランスを取り戻す者']];
 const CHANGELOG = [
+  { v: 'ly3.1', d: '2026-12-26', items: ['上の帯とボタンの並びを3台でそろえました（ホールへは左上から）', 'ハンドルと1回転をひとつにまとめました（タップで1回転・長押しで連続）'] },
   { v: 'ly3.0', d: '2026-12-21', items: ['虹の背景のときは役物も虹に光るように', '「4人集合」「目のアップ」で役物が下りる位置を帯のまん中にそろえ、「右を狙え」の千束の文字が見えないように', '長押しで文字や画像が選択されないように', 'RUSHの「LAST」が出ても、まだ当たることがあるように（最後の1回転の当たり・「実は当たり」でもLASTが出ます）', 'ホールの「みんなの履歴」に、当たり・RUSHが出るように', '日付が変わっても総回転が0に戻らないことがあったのを直しました'] },
   { v: 'ly2.9', d: '2026-12-21', items: ['上乗せの「START」が下から動いて見えないように', 'おめでとうスマホはRUSH確定の時だけ', '差玉グラフの右上の「最大」も今日の記録に'] },
   { v: 'ly2.8', d: '2026-12-18', items: ['RUSH履歴：上乗せ潜伏が発覚した時、見せていた札がUDの札とだぶって残らないように（出玉は今までどおり正しいです）'] },
@@ -1927,10 +1928,8 @@ document.querySelectorAll('.bHandle').forEach(hb => {
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => hb.addEventListener(ev, pressEnd));
   hb.addEventListener('contextmenu', (e) => e.preventDefault());
 });
-$('bOne').addEventListener('click', () => { LySound.unlock(); oneSpin(); });
 $('bAutoSb').addEventListener('click', () => { LySound.unlock(); if (autoMode === 'SAKIBARE') { stopAuto(); spinVisual(false); randomMiss(); return; } startAuto('SAKIBARE'); });
 $('bAutoHit').addEventListener('click', () => { LySound.unlock(); if (autoMode === 'HIT') { stopAuto(); spinVisual(false); randomMiss(); return; } startAuto('HIT'); });
-$('bRush1').addEventListener('click', () => { LySound.unlock(); rushOne(); });
 $('bRushAuto').addEventListener('click', () => { if (autoMode === 'RUSH') { stopAuto(); spinVisual(false); return; } startRushAuto(); });
 $('bRushSkip').addEventListener('click', () => rushSkip());
 // 液晶のどこをタップしても PUSH を押せる（液晶のボタンにもタッチが効く）
@@ -1946,21 +1945,8 @@ function pressFx(el) {
 document.querySelectorAll('#dock .dg button').forEach(pressFx); pressFx($('btnWrap'));
 $('lcdFrame').addEventListener('pointerdown', () => { if (pushResolve) Fx.vibe(8); });
 $('btnWrap').addEventListener('click', () => { LySound.unlock(); if (pushResolve) { pushResolve(); return; } if (resultClose) { resultClose(); return; } lampCheck(); });
-// リセット（誤タップ防止の2段階）：今回のセッションだけ0に戻す。通算の記録は残る
-(() => {
-  const b = $('bResetPlay'); let armed = 0, tm = null;
-  if (window.KA && KA.unit) return;   // ly1.8：ホールにつながっている時は「🏠 ホール」ボタンになる（Hall.init）
-  b.addEventListener('click', () => {
-    if (phase !== 'NORMAL') return;
-    const now = Date.now();
-    if (!armed) { armed = now; b.textContent = 'もう一度で実行'; b.classList.add('armed'); tm = setTimeout(() => { armed = 0; b.textContent = 'リセット'; b.classList.remove('armed'); }, 2500); return; }
-    if (now - armed < 400) return;
-    clearTimeout(tm); armed = 0; b.textContent = 'リセット'; b.classList.remove('armed');
-    stopAuto(); R.sync(G);
-    Object.assign(G, { balls: 0, invest: 0, cur: 0, spins: 0, lastV: 0, pts: [0], ptN: 0, maxChain: 0, maxOne: 0 });
-    R.flush(); setDigits(7, 3, 7); lcdStatus('STANDBY', 'リセットしました'); drawAll(); toast('今回の分をリセットしました（通算の記録は残っています）');
-  });
-})();
+// ly3.1：左上の「‹ 🏠」。ホールにつながっている時は Hall.init が KA.leave につなぐ
+$('bResetPlay').onclick = () => { location.href = '/'; };
 window.addEventListener('keydown', (e) => {
   const tag = (e.target && e.target.tagName) || '';
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.code !== 'Space') return;
