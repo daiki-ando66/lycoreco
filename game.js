@@ -9,7 +9,7 @@
 //       上乗せ潜伏（JUDGE で 3000 に見せて、次の右打ちで 1/25 の発覚抽選）・告知カスタム・リゼロの音（少し変えたもの）
 // =========================================================================
 'use strict';
-const APP_VERSION = 'ly3.1';
+const APP_VERSION = 'ly3.2';
 const S = LySpec, SPEC = S.SPEC;
 const TITLES = [[0, '店長'], [5000, 'ミズキ'], [10000, 'クルミ'], [20000, 'たきな'], [30000, '千束'], [50000, '平和と混沌のバランスを取り戻す者']];
 const CHANGELOG = [
@@ -189,6 +189,7 @@ const R = LyRecords;
 let G = R.data.g;
 let testMode = false, autoPush = false;
 // ly2.4：自動ボタン（設定でON/OFF。リゼロと共通の設定）。ボタンが出てから約1秒で押す。虹（プレミア）は手で押す
+(() => { try { if (!localStorage.getItem('dayan:autoBtnV')) { localStorage.setItem('dayan:autoBtnV', '1'); localStorage.setItem('dayan:autoBtn', '0'); } } catch (e) {} })();      // 自動ボタンは初めはオフ。前にONにした端末も、一度だけオフに戻す（リゼロ・リコリコ共通）
 const autoBtnOn = () => { try { return localStorage.getItem('dayan:autoBtn') === '1'; } catch (e) { return false; } };
 const TF = { next: null, sb: undefined, stHit: false, st1: false, route: null, reveal: false, pre: null, hold: null, promo: null, wal2: false, sss: false, udTotsu: false, udDbl: false };
 
@@ -455,8 +456,8 @@ function drawStatus() {
   requestAnimationFrame(() => {
     dashQ = false;
     $('dCur').textContent = fmt(G.cur); $('dTot').textContent = `総 ${fmt(G.spins || 0)}`; $('hudSpin').textContent = fmt(G.cur);
-    const y = sessionYen(); $('dBal').textContent = yen(y); $('dBal').style.color = y > 0 ? '#3ee69a' : y < 0 ? '#ff6b8a' : '#fff';
-    $('dInv').textContent = fmt(G.invest) + '円'; $('dBalls').textContent = fmt(Math.floor(G.balls)) + '発';
+    const td = R.test ? null : R.today(), y = td ? Math.round(td.profit) : sessionYen(); $('dBal').textContent = yen(y); $('dBal').style.color = y > 0 ? '#3ee69a' : y < 0 ? '#ff6b8a' : '#fff';
+    $('dInv').textContent = fmt(td ? td.invest : G.invest) + '円'; $('dBalls').textContent = fmt(Math.floor(G.balls)) + '発';
     if (phase === 'RUSH' || phase === 'RPRESENT') {
       $('rbChain').textContent = `${RS.bonus}連`; $('rbDisp').textContent = fmt(RS.total) + '個'; $('rbNet').textContent = fmt(RS.net) + '発'; $('rbUd').textContent = RS.udN + '回';
       $('rbBal').textContent = yen(y); $('rbBal').style.color = y > 0 ? '#3ee69a' : y < 0 ? '#ff6b8a' : '#fff';
@@ -2249,7 +2250,7 @@ function showUpdate() {
   openModal('mUpd');
 }
 $('bUpd').addEventListener('click', () => { closeModal($('mSet')); showUpdate(); });
-try { const k = 'lycoreco:seenVer'; if (localStorage.getItem(k) !== APP_VERSION) { localStorage.setItem(k, APP_VERSION); setTimeout(showUpdate, 900); } } catch (e) {}
+try { const k = 'lycoreco:seenVer'; const v = CHANGELOG[0].v; if (localStorage.getItem(k) !== v) { localStorage.setItem(k, v); setTimeout(showUpdate, 900); } } catch (e) {}
 (() => {
   const parse = (v) => String(v).replace(/^ly/, '').split('.').map(n => +n || 0);
   const newer = (a, b) => { const x = parse(a), y = parse(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
