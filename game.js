@@ -9,10 +9,11 @@
 //       上乗せ潜伏（JUDGE で 3000 に見せて、次の右打ちで 1/25 の発覚抽選）・告知カスタム・リゼロの音（少し変えたもの）
 // =========================================================================
 'use strict';
-const APP_VERSION = 'ly3.1';
+const APP_VERSION = 'ly3.2';
 const S = LySpec, SPEC = S.SPEC;
 const TITLES = [[0, '店長'], [5000, 'ミズキ'], [10000, 'クルミ'], [20000, 'たきな'], [30000, '千束'], [50000, '平和と混沌のバランスを取り戻す者']];
 const CHANGELOG = [
+  { v: 'ly3.2', d: '2026-12-27', items: ['収支・総投資も、差玉グラフと同じ「今日の合計」に（座り直しても0に戻りません）'] },
   { v: 'ly3.1', d: '2026-12-26', items: ['上の帯とボタンの並びを3台でそろえました（ホールへは左上から）', 'ハンドルと1回転をひとつにまとめました（タップで1回転・長押しで連続）'] },
   { v: 'ly3.0', d: '2026-12-21', items: ['虹の背景のときは役物も虹に光るように', '「4人集合」「目のアップ」で役物が下りる位置を帯のまん中にそろえ、「右を狙え」の千束の文字が見えないように', '長押しで文字や画像が選択されないように', 'RUSHの「LAST」が出ても、まだ当たることがあるように（最後の1回転の当たり・「実は当たり」でもLASTが出ます）', 'ホールの「みんなの履歴」に、当たり・RUSHが出るように', '日付が変わっても総回転が0に戻らないことがあったのを直しました'] },
   { v: 'ly2.9', d: '2026-12-21', items: ['上乗せの「START」が下から動いて見えないように', 'おめでとうスマホはRUSH確定の時だけ', '差玉グラフの右上の「最大」も今日の記録に'] },
@@ -455,8 +456,8 @@ function drawStatus() {
   requestAnimationFrame(() => {
     dashQ = false;
     $('dCur').textContent = fmt(G.cur); $('dTot').textContent = `総 ${fmt(G.spins || 0)}`; $('hudSpin').textContent = fmt(G.cur);
-    const y = sessionYen(); $('dBal').textContent = yen(y); $('dBal').style.color = y > 0 ? '#3ee69a' : y < 0 ? '#ff6b8a' : '#fff';
-    $('dInv').textContent = fmt(G.invest) + '円'; $('dBalls').textContent = fmt(Math.floor(G.balls)) + '発';
+    const td = R.test ? null : R.today(), y = td ? Math.round(td.profit) : sessionYen(); $('dBal').textContent = yen(y); $('dBal').style.color = y > 0 ? '#3ee69a' : y < 0 ? '#ff6b8a' : '#fff';
+    $('dInv').textContent = fmt(td ? td.invest : G.invest) + '円'; $('dBalls').textContent = fmt(Math.floor(G.balls)) + '発';
     if (phase === 'RUSH' || phase === 'RPRESENT') {
       $('rbChain').textContent = `${RS.bonus}連`; $('rbDisp').textContent = fmt(RS.total) + '個'; $('rbNet').textContent = fmt(RS.net) + '発'; $('rbUd').textContent = RS.udN + '回';
       $('rbBal').textContent = yen(y); $('rbBal').style.color = y > 0 ? '#3ee69a' : y < 0 ? '#ff6b8a' : '#fff';
