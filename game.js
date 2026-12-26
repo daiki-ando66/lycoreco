@@ -13,7 +13,7 @@ const APP_VERSION = 'ly3.2';
 const S = LySpec, SPEC = S.SPEC;
 const TITLES = [[0, '店長'], [5000, 'ミズキ'], [10000, 'クルミ'], [20000, 'たきな'], [30000, '千束'], [50000, '平和と混沌のバランスを取り戻す者']];
 const CHANGELOG = [
-  { v: 'ly3.2', d: '2026-12-27', items: ['収支・総投資も、差玉グラフと同じ「今日の合計」に（座り直しても0に戻りません）'] },
+  { v: 'ly3.2', d: '2026-12-27', items: ['収支・総投資も、差玉グラフと同じ「今日の合計」に（座り直しても0に戻りません）', '自動ボタンは初めはオフに（ONにしていた人も一度オフに戻ります）'] },
   { v: 'ly3.1', d: '2026-12-26', items: ['上の帯とボタンの並びを3台でそろえました（ホールへは左上から）', 'ハンドルと1回転をひとつにまとめました（タップで1回転・長押しで連続）'] },
   { v: 'ly3.0', d: '2026-12-21', items: ['虹の背景のときは役物も虹に光るように', '「4人集合」「目のアップ」で役物が下りる位置を帯のまん中にそろえ、「右を狙え」の千束の文字が見えないように', '長押しで文字や画像が選択されないように', 'RUSHの「LAST」が出ても、まだ当たることがあるように（最後の1回転の当たり・「実は当たり」でもLASTが出ます）', 'ホールの「みんなの履歴」に、当たり・RUSHが出るように', '日付が変わっても総回転が0に戻らないことがあったのを直しました'] },
   { v: 'ly2.9', d: '2026-12-21', items: ['上乗せの「START」が下から動いて見えないように', 'おめでとうスマホはRUSH確定の時だけ', '差玉グラフの右上の「最大」も今日の記録に'] },
@@ -190,6 +190,7 @@ const R = LyRecords;
 let G = R.data.g;
 let testMode = false, autoPush = false;
 // ly2.4：自動ボタン（設定でON/OFF。リゼロと共通の設定）。ボタンが出てから約1秒で押す。虹（プレミア）は手で押す
+(() => { try { if (!localStorage.getItem('dayan:autoBtnV')) { localStorage.setItem('dayan:autoBtnV', '1'); localStorage.setItem('dayan:autoBtn', '0'); } } catch (e) {} })();      // 自動ボタンは初めはオフ。前にONにした端末も、一度だけオフに戻す（リゼロ・リコリコ共通）
 const autoBtnOn = () => { try { return localStorage.getItem('dayan:autoBtn') === '1'; } catch (e) { return false; } };
 const TF = { next: null, sb: undefined, stHit: false, st1: false, route: null, reveal: false, pre: null, hold: null, promo: null, wal2: false, sss: false, udTotsu: false, udDbl: false };
 
