@@ -9,7 +9,7 @@
 //       上乗せ潜伏（JUDGE で 3000 に見せて、次の右打ちで 1/25 の発覚抽選）・告知カスタム・リゼロの音（少し変えたもの）
 // =========================================================================
 'use strict';
-const APP_VERSION = 'ly3.3';
+const APP_VERSION = 'ly3.4';
 const S = LySpec, SPEC = S.SPEC;
 const TITLES = [[0, '店長'], [5000, 'ミズキ'], [10000, 'クルミ'], [20000, 'たきな'], [30000, '千束'], [50000, '平和と混沌のバランスを取り戻す者']];
 const CHANGELOG = [
@@ -779,7 +779,7 @@ async function firstHit(h) {
   R.pushLog(`初当たり ${fmt(gap)}回転　${KIND[h.k]}${toRush ? ' → RUSH' : ''}`, toRush ? 'pos' : '');
   afterChange(true); R.flush();
   if (toRush) await rush(start, h);
-  else { R.pushHist({ spin: gap, kind: KIND[h.k], rush: false, chain: 0, disp: start, net: SPEC.GAIN[h.k] }); drawHistMini(); stopAuto(); }
+  else { R.pushHist({ spin: gap, kind: KIND[h.k], rush: false, chain: 0, disp: start, net: SPEC.GAIN[h.k] }); if (h.k !== 'CHIN') hallCall('single'); drawHistMini(); stopAuto(); }
 }
 // LycoReco RUSH CHALLENGE（たきな）：ボタンを押すまで待つ
 async function challenge(ok) {

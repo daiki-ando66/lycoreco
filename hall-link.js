@@ -33,7 +33,7 @@ const Hall = (() => {
       if (G.sday !== R.dayOf() && isIdle()) { sessionDay(); try { drawAll(); } catch (e) {} }
       KA.wallet.sync(G.balls, G.invest);
       const a = R.data.life.all, ds = a.spins - lastSp, dh = a.hits - lastHits;
-      if (ds > 0) KA.track('spin', ds); if (dh > 0) KA.track('hit', dh);
+      if (ds > 0) KA.track('spin', ds); if (dh > 0) KA.track('hit', dh, { feed: false });      // ly3.4：みんなの履歴へは single() と rushDone から
       lastSp = a.spins; lastHits = a.hits;
       if (Date.now() - sumAt > 10000) { sumAt = Date.now(); summary(); }
       if (onlineOn() && Date.now() - balAt > 45000) pushBal(false);
@@ -62,6 +62,8 @@ const Hall = (() => {
     try { lcdStatus('STANDBY', '日付が変わったので精算しました'); drawAll(); } catch (e) {}
     sync();
   }
+  // ly3.4：RUSHにならなかった当たりを、みんなの履歴へ（チンアナゴは送らない。昇格した時は rushDone からRUSHとして送る）
+  function single() { if (on && ready && !test() && KA.feedSingle) KA.feedSingle(); }
   // ---- リコリコのランキング（/lyco/rush・/lyco/bal。リゼロと同じ形。無い項目は0） ----
   function rushDone(total, chains, udN) {
     if (test()) return;
@@ -156,7 +158,7 @@ const Hall = (() => {
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && !test()) { KA.wallet.sync(G.balls, G.invest); summary(); pushBal(true); } });
     drawAll();
   }
-  return { init, rushDone, reattach, sync, summary, get on() { return on; } };
+  return { init, single, rushDone, reattach, sync, summary, get on() { return on; } };
 })();
 Hall.init();
 if (window.__ly) window.__ly.Hall = Hall;
