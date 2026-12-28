@@ -9,10 +9,11 @@
 //       上乗せ潜伏（JUDGE で 3000 に見せて、次の右打ちで 1/25 の発覚抽選）・告知カスタム・リゼロの音（少し変えたもの）
 // =========================================================================
 'use strict';
-const APP_VERSION = 'ly3.4';
+const APP_VERSION = 'ly3.5';
 const S = LySpec, SPEC = S.SPEC;
 const TITLES = [[0, '店長'], [5000, 'ミズキ'], [10000, 'クルミ'], [20000, 'たきな'], [30000, '千束'], [50000, '平和と混沌のバランスを取り戻す者']];
 const CHANGELOG = [
+  { v: 'ly3.5', d: '2026-12-28', items: ['初当たりに、めったに見られない演出を追加'] },
   { v: 'ly3.1', d: '2026-12-26', items: ['上の帯とボタンの並びを3台でそろえました（ホールへは左上から）', 'ハンドルと1回転をひとつにまとめました（タップで1回転・長押しで連続）'] },
   { v: 'ly3.0', d: '2026-12-21', items: ['虹の背景のときは役物も虹に光るように', '「4人集合」「目のアップ」で役物が下りる位置を帯のまん中にそろえ、「右を狙え」の千束の文字が見えないように', '長押しで文字や画像が選択されないように', 'RUSHの「LAST」が出ても、まだ当たることがあるように（最後の1回転の当たり・「実は当たり」でもLASTが出ます）', 'ホールの「みんなの履歴」に、当たり・RUSHが出るように', '日付が変わっても総回転が0に戻らないことがあったのを直しました'] },
   { v: 'ly2.9', d: '2026-12-21', items: ['上乗せの「START」が下から動いて見えないように', 'おめでとうスマホはRUSH確定の時だけ', '差玉グラフの右上の「最大」も今日の記録に'] },
@@ -764,8 +765,7 @@ async function firstHit(h) {
   R.add({ PREMIUM: 'prem', FIRST: 'first', LYCORIS: 'lyco', CHIN: 'chin' }[h.k]);
   let toRush = false, start = 0;
   if (h.k === 'PREMIUM') {
-    LySound.kyuin(); await cut('logo_777', TM.l777);
-    await wait(400); payFirst('PREMIUM'); start = SPEC.PAY.PREMIUM; toRush = true;   // ly1.3：説明文は出さない（素材で分かる）
+    await premium1500(() => payFirst('PREMIUM')); start = SPEC.PAY.PREMIUM; toRush = true;   // ly3.5：1500発だけの演出
   } else if (h.k === 'FIRST') {
     LySound.kyuin(); await cut('logo_777', TM.l777);
     await cut('logo_first', TM.first); payFirst('FIRST'); start = SPEC.PAY.FIRST; toRush = true;
@@ -780,6 +780,59 @@ async function firstHit(h) {
   afterChange(true); R.flush();
   if (toRush) await rush(start, h);
   else { R.pushHist({ spin: gap, kind: KIND[h.k], rush: false, chain: 0, disp: start, net: SPEC.GAIN[h.k] }); if (h.k !== 'CHIN') hallCall('single'); drawHistMini(); stopAuto(); }
+}
+// ly3.5：初当たり1500発（Premium・初当たりの0.1%）だけの演出。見せ方だけで、抽選と出玉は変えない
+//   いつもの777（600発と同じ入り）→ 突然の暗転・無音 → 暗闇に千束とたきなの影 → 銃声3発で虹の7が1つずつ → 溜めて一気に虹 → SPECIAL LYCORECO BONUS 1500 → RUSH
+//   pay：「1500」が出そろった瞬間に出玉を足す
+async function premium1500(pay) {
+  LySound.kyuin(); showCut('logo_777'); await wait(800);
+  document.body.classList.add('frz'); await wait(350); document.body.classList.remove('frz');   // 一瞬すべて止まる
+  const bo = blackout(300); setBg2(null); lamp(null); Yaku.rbBg = false; Yaku.set('off');   // 役物のランプも同時に消す
+  const d = await bo; hideCut(); $('reels').style.opacity = 0;
+  const sc = Fx.scene(null, { bg: '#000', halo: false }); setTimeout(() => d.remove(), 160);   // 黒の舞台が出きってから外す（後ろが見えないように）
+  await wait(900);                                                                              // 何も起きない間
+  // 千束とたきなの影：ふちだけ光る。撃つたびに明るくなる
+  const SH = (b, g) => `brightness(${b}) drop-shadow(0 0 ${g}px #fff) drop-shadow(0 0 ${g * 2}px #7ab8ff)`;
+  const ct = sc.add('yaku_ct.webp', 'top:71%;width:100%;z-index:2;'); ct.style.filter = SH(0, 1.5);
+  ct.animate([{ opacity: 0, transform: 'translate(-50%,-44%)' }, { opacity: 1, transform: 'translate(-50%,-50%)' }], { duration: 900, easing: 'ease-out', fill: 'both' });
+  LySound.heart(); await wait(1300);
+  const sevens = [];
+  for (let i = 0; i < 3; i++) {
+    const x = [22, 50, 78][i];
+    LySound.shot(1.4); Fx.vibe(90); flash(170); shake(12); ct.style.filter = SH([.12, .3, .55][i], 2 + i);
+    const hole = sc.add('dankon_img.webp', `top:32%;left:${x}%;width:46%;z-index:3;`); Fx.slam(hole, 160, 1.4);
+    const n = sc.add('rd7.webp', `top:32%;left:${x}%;width:26%;z-index:4;`); Fx.slam(n, 320, 2.4); sevens.push(n);
+    if (i < 2) await wait(620);
+  }
+  // 溜め：音が上がりきるまで、少しずつ寄って明るくなる
+  LySound.freeze(); await wait(500);
+  sc.el.animate([{ transform: 'scale(1)', filter: 'brightness(1)' }, { transform: 'scale(1.1)', filter: 'brightness(1.7)' }], { duration: 900, easing: 'ease-in', fill: 'forwards' });
+  await wait(900);
+  // 一気に虹
+  const s2 = Fx.scene(null, { bgimg: 'bg_rb_burst' }); sc.clear();
+  const c2 = s2.add('yaku_ct.webp', 'top:71%;width:104%;z-index:2;'); Fx.slam(c2, 520, 1.35);
+  const seven2 = [19, 50, 81].map(x => { const n = s2.add('rd7.webp', `top:32%;left:${x}%;width:31%;z-index:3;`); Fx.slam(n, 520, 1.9); return n; });
+  LySound.fanfare(); LySound.gashan(); flash(420); Fx.impact({ px: 16 }); lamp('rainbow', 9000); Fx.vibe([120, 50, 260]);
+  // 虹のふちは使わない（文字と2人にかぶるため）。かわりに背景が奥から一気に広がる
+  s2.el.children[1].animate([{ transform: 'scale(2.2)', filter: 'brightness(1.8)' }, { transform: 'scale(1.08)', filter: 'brightness(1)' }], { duration: 800, easing: 'cubic-bezier(.1,.8,.2,1)' });
+  await wait(700);
+  seven2.forEach((n, i) => n.animate([{ transform: 'translate(-50%,-50%) scale(1)' }, { transform: 'translate(-50%,-50%) scale(1.14)' }, { transform: 'translate(-50%,-50%) scale(1)' }], { duration: 420, delay: i * 130, iterations: 3 }));
+  await wait(1500);
+  // SPECIAL LYCORECO BONUS → 1・5・0・0
+  const s3 = Fx.scene(null, { bgimg: 'bg_rb_party', bgf: 'brightness(.62) saturate(1.2)' });
+  const lg = s3.add('logo_spbig.webp', 'top:38%;width:97%;z-index:2;'); Fx.slam(lg, 560, 2.2); LySound.slash(); Fx.impact({ px: 12 });
+  await wait(200); s2.clear(); await wait(650);
+  const box = document.createElement('div'); box.style.cssText = 'position:absolute;left:0;right:0;top:75%;transform:translateY(-50%);z-index:3;display:flex;justify-content:center;gap:.5cqw;filter:drop-shadow(0 6px 12px rgba(0,0,0,.75));'; s3.el.appendChild(box);
+  for (const c of String(SPEC.PAY.PREMIUM)) {
+    const n = document.createElement('img'); n.src = `rd${c}.webp`; n.alt = c; n.style.cssText = 'height:28cqw;width:auto;'; box.appendChild(n);
+    n.animate([{ transform: 'scale(2.6)', opacity: 0, filter: 'brightness(3)' }, { transform: 'scale(.92)', opacity: 1, offset: .6 }, { transform: 'scale(1)', opacity: 1, filter: 'brightness(1)' }], { duration: 300, easing: 'cubic-bezier(.2,.9,.2,1)' });
+    LySound.shot(.9); shake(8); await wait(230);
+  }
+  await wait(120); pay(); LySound.ud(); LySound.coin(12); flash(260); Fx.impact({ px: 16 }); Fx.vibe([100, 50, 260]);
+  box.animate([{ transform: 'translateY(-50%) scale(1)' }, { transform: 'translateY(-50%) scale(1.06)' }], { duration: 380, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' });
+  // ロゴと数字の上を光が何度か走る
+  setTimeout(() => Fx.reveal(lg, 0).then(() => { s3.el.lastElementChild.style.zIndex = 4; }), 60);
+  await wait(2600); s3.out(300);   // 待たずに消し始める（RUSHのロゴへそのままつなぐ）
 }
 // LycoReco RUSH CHALLENGE（たきな）：ボタンを押すまで待つ
 async function challenge(ok) {
@@ -2274,7 +2327,7 @@ if (!G.pts) Object.assign(G, { spins: G.spins || 0, pts: [0], ptN: 0, maxChain: 
 if (!R.data.set.mixMig) { R.data.set.mixMig = true; if (R.data.set.sb === 'chisato') R.data.set.sb = 'mix'; R.flush(); }   // ly1.4：おすすめをミックスに（1回だけ）
 setBg('bg_normal'); Yaku.set('on'); setDigits(7, 3, 7); lcdStatus('STANDBY', '長押しハンドル・オートで開始！'); drawAll();
 setTimeout(() => {
-  ['bg_aloha', 'ch_aloha', 't_aloha', 'sb_chisato', 'sb_chisato_rb', 'sb_takina', 'sb_mizuki', 'sb_kurumi', 'sb_robota', 'sb_majima', 'sb_ct', 'chin_title', 'chin_bg', 'chin_txt', 'chin_fish', 'bg_rush', 'rush_start_v', 'judge_chisato', 'judge_majima', 'bg_rainbow', 'bg_rb',
+  ['logo_spbig', 'rd0', 'rd1', 'rd5', 'rd7', 'dankon_img', 'bg_rb_burst', 'bg_aloha', 'ch_aloha', 't_aloha', 'sb_chisato', 'sb_chisato_rb', 'sb_takina', 'sb_mizuki', 'sb_kurumi', 'sb_robota', 'sb_majima', 'sb_ct', 'chin_title', 'chin_bg', 'chin_txt', 'chin_fish', 'bg_rush', 'rush_start_v', 'judge_chisato', 'judge_majima', 'bg_rainbow', 'bg_rb',
    'logo_rush', 'logo_first', 'logo_750', 'logo_777', 'logo_6000', 'logo_p3000', 'logo_3000', 'logo_ud', 'logo_udget', 'logo_challenge', 'logo_spbonus', 'badge_6000', 'yaku_off', 'yaku_rb', 'yaku_ct', 'ly_btn',
    'num3000_rb', 'bg_rb_party', 'bg_majima_rb', 'bg_majima_green', 'glass_hole', 'bullet_gold', 't_push2', 't_plus3000b', 'bg_sky_rainbow', 'char_dress', 'char_mizuki', 't_jitsuha', 't_balance', 'logo_majimazone', 'logo_majimazone2', 't_junbi', 'roulette', 'bg_roulette_wide', 'fish_clown', 'fish_blue', 'bg_shippai',
    'logo_ud', 'judge_chisato', 'ex_chisato', 't_start', 'char_yukata', 'bg_yukata', 'card_parfait_v', 'ep_congrats_takina_v', 'bg_neon_ct_v', 'chin_txt', 'dango_anko', 'dango_mitarashi', 'dango_sanshoku', 'icon_dango', 'air_kurumi', 'bg_roulette', 'ly_d6_new', 'kurumi_case', 'bg_gold_burst', 'fr_premia', 'bg_chin_water', 'bg_chin_profile', 't_lt30', 't_final', 't_get_pink', 't_get', 't_last', 'ch_walnut', 'p6000_choco', 'bg_aquarium', 'ep_sakana', 'ep_chinanago', 'ep_congrats_takina', 'ep_air_phone', 'rs_bg_xmas', 'rs_bg_kurumi', 'rs_bg_hawaii', 'rs_bg_kimono', 'rs_bg_majima', 'band_xmas', 'band_kurumi', 'band_hawaii', 'band_majima', 't_result', 't_rs_amazing', 't_rs_congrats', 't_rs_total', 't_rs_bonus', 't_rs_udmax', 't_hidariuchi', 'yoshi_a_wide', 'yoshi_b_wide', 'sb_mizuki_gold', 'sb_mizuki_rb', 'ch_pushwoman', 'bg_neon_ct', 'bg_lightning', 'cut_chisato_eye', 'cut_takina_eye', 'cut_kurumi_chisato', 'cut_takina_mizuki', 'phone_omedeto']
