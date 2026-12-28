@@ -811,24 +811,28 @@ async function premium1500(pay) {
   // 一気に虹
   const s2 = Fx.scene(null, { bgimg: 'bg_rb_burst' }); sc.clear();
   const c2 = s2.add('yaku_ct.webp', 'top:71%;width:104%;z-index:2;'); Fx.slam(c2, 520, 1.35);
-  const seven2 = [22, 50, 78].map(x => { const n = s2.add('rd7.webp', `top:32%;left:${x}%;width:27%;z-index:3;`); Fx.slam(n, 520, 1.9); return n; });
-  LySound.fanfare(); LySound.gashan(); flash(420); Fx.impact({ px: 16 }); lamp('rainbow', 9000); premia(8600); Fx.vibe([120, 50, 260]);
+  const seven2 = [19, 50, 81].map(x => { const n = s2.add('rd7.webp', `top:32%;left:${x}%;width:31%;z-index:3;`); Fx.slam(n, 520, 1.9); return n; });
+  LySound.fanfare(); LySound.gashan(); flash(420); Fx.impact({ px: 16 }); lamp('rainbow', 9000); Fx.vibe([120, 50, 260]);
+  // 虹のふちは使わない（文字と2人にかぶるため）。かわりに背景が奥から一気に広がる
+  s2.el.children[1].animate([{ transform: 'scale(2.2)', filter: 'brightness(1.8)' }, { transform: 'scale(1.08)', filter: 'brightness(1)' }], { duration: 800, easing: 'cubic-bezier(.1,.8,.2,1)' });
   await wait(700);
   seven2.forEach((n, i) => n.animate([{ transform: 'translate(-50%,-50%) scale(1)' }, { transform: 'translate(-50%,-50%) scale(1.14)' }, { transform: 'translate(-50%,-50%) scale(1)' }], { duration: 420, delay: i * 130, iterations: 3 }));
   await wait(1500);
   // SPECIAL LYCORECO BONUS → 1・5・0・0
   const s3 = Fx.scene(null, { bgimg: 'bg_rb_party', bgf: 'brightness(.62) saturate(1.2)' });
-  const lg = s3.add('logo_spbig.webp', 'top:38%;width:92%;z-index:2;'); Fx.slam(lg, 560, 2.2); LySound.slash(); Fx.impact({ px: 12 });
+  const lg = s3.add('logo_spbig.webp', 'top:38%;width:97%;z-index:2;'); Fx.slam(lg, 560, 2.2); LySound.slash(); Fx.impact({ px: 12 });
   await wait(200); s2.clear(); await wait(650);
   const box = document.createElement('div'); box.style.cssText = 'position:absolute;left:0;right:0;top:75%;transform:translateY(-50%);z-index:3;display:flex;justify-content:center;gap:.5cqw;filter:drop-shadow(0 6px 12px rgba(0,0,0,.75));'; s3.el.appendChild(box);
   for (const c of String(SPEC.PAY.PREMIUM)) {
-    const n = document.createElement('img'); n.src = `rd${c}.webp`; n.alt = c; n.style.cssText = 'height:26.5cqw;width:auto;'; box.appendChild(n);
+    const n = document.createElement('img'); n.src = `rd${c}.webp`; n.alt = c; n.style.cssText = 'height:28cqw;width:auto;'; box.appendChild(n);
     n.animate([{ transform: 'scale(2.6)', opacity: 0, filter: 'brightness(3)' }, { transform: 'scale(.92)', opacity: 1, offset: .6 }, { transform: 'scale(1)', opacity: 1, filter: 'brightness(1)' }], { duration: 300, easing: 'cubic-bezier(.2,.9,.2,1)' });
     LySound.shot(.9); shake(8); await wait(230);
   }
   await wait(120); pay(); LySound.ud(); LySound.coin(12); flash(260); Fx.impact({ px: 16 }); Fx.vibe([100, 50, 260]);
   box.animate([{ transform: 'translateY(-50%) scale(1)' }, { transform: 'translateY(-50%) scale(1.06)' }], { duration: 380, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' });
-  await wait(2600); premiaOff(); s3.out(300);   // 待たずに消し始める（RUSHのロゴへそのままつなぐ）
+  // ロゴと数字の上を光が何度か走る
+  setTimeout(() => Fx.reveal(lg, 0).then(() => { s3.el.lastElementChild.style.zIndex = 4; }), 60);
+  await wait(2600); s3.out(300);   // 待たずに消し始める（RUSHのロゴへそのままつなぐ）
 }
 // LycoReco RUSH CHALLENGE（たきな）：ボタンを押すまで待つ
 async function challenge(ok) {
