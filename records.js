@@ -276,7 +276,6 @@ const LyRecords = (() => {
       // ly2.5：大事な3つを大きく、残りは「RUSH」「通常時」に分けて小さな表に
       const c = (k, v, cl = '') => `<div class="cell"><i>${k}</i><b class="num ${cl}">${v}</b></div>`;
       const kv = (k, v) => `<div><span>${k}</span><b class="num">${v}</b></div>`;
-      const rate = b.used > 0 ? (b.spins / (b.used / 250)).toFixed(1) : '-';
       const rk = rankTxt(per);
       const cells = `<div class="grid3 lyTop">${[
         c('総回転', f0(b.spins)), c('初当たり', b.hits ? `${f0(b.hits)}<small>（1/${(b.spins / b.hits).toFixed(0)}）</small>` : '0'), c('RUSH', `${f0(b.rushes)}${b.hits ? `<small>（${Math.round(b.rushes / b.hits * 100)}%）</small>` : ''}`)].join('')}</div>
@@ -285,7 +284,7 @@ const LyRecords = (() => {
         kv('最大連チャン', b.mc ? b.mc + '連' : '-'), kv('平均連チャン', b.rushes ? (b.bonus / b.rushes).toFixed(1) + '連' : '-'), kv('750／3000', `${f0(b.n750)}／${f0(b.n3000)}`),
         kv('UD突入', f0(b.udN)), kv('UD最大', b.udMax ? f0(b.udMax) : '-'), kv('JUDGE成功', b.judge ? `${f0(b.judgeOk)}／${f0(b.judge)}` : '0')].join('')}</div>
         <div class="lyKv"><div class="lyKvH">通常時</div>${[
-        kv('実測回転率', rate), kv('最大ハマり', f0(b.maxHama)), kv('平均ハマり', b.hits ? f0(b.spins / b.hits) : '-'),
+        kv('最大ハマり', f0(b.maxHama)), kv('平均ハマり', b.hits ? f0(b.spins / b.hits) : '-'),
         kv('先バレ', b.sb ? `${f0(b.sb)}（${Math.round(b.sbHit / b.sb * 100)}%）` : '0'), kv('投資', f0(b.invest) + '円')].join('')}</div>`;
       body = `<div class="lyHead"><div><i>${lab[per]}の収支（等価換算）</i><div class="big ${cls(b.profit)}">${yenS(b.profit)}</div></div>${rk ? `<div class="rk"><i>ランキング</i><b>${rk}</b></div>` : ''}</div>
         ${per === 'd' || per === 'y' ? dayGraph(per, b) : cumGraph(per)}${cells}
