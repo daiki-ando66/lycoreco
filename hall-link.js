@@ -140,7 +140,7 @@ const Hall = (() => {
   function paintName() { if (!on) return; $('nameIn').value = nameOf(); $('onlineChk').checked = R.data.set.online !== false; }
   function init() {
     if (!on) { const st = document.querySelector('#nameIn'); if (st) st.closest('.set').style.display = 'none'; return; }
-    KA.init({ machine: 'lycoreco', isTest: test, isIdle, onDayEnd,
+    KA.init({ machine: 'lycoreco', isTest: test, isIdle, onDayEnd, onCap: () => stopAuto(),
       onSave: () => { try { if (!test()) { KA.wallet.sync(G.balls, G.invest); R.flush(); summary(); pushBal(true); } } catch (e) {} },
       onLost: () => { hold = true; try { stopAuto(); } catch (e) {} } });
     sessionDay(); attach(); ready = true;

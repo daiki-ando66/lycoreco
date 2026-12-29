@@ -9,10 +9,11 @@
 //       上乗せ潜伏（JUDGE で 3000 に見せて、次の右打ちで 1/25 の発覚抽選）・告知カスタム・リゼロの音（少し変えたもの）
 // =========================================================================
 'use strict';
-const APP_VERSION = 'ly3.7';
+const APP_VERSION = 'ly3.8';
 const S = LySpec, SPEC = S.SPEC;
 const TITLES = [[0, '店長'], [5000, 'ミズキ'], [10000, 'クルミ'], [20000, 'たきな'], [30000, '千束'], [50000, '平和と混沌のバランスを取り戻す者']];
 const CHANGELOG = [
+  { v: 'ly3.8', d: '2026-12-30', items: ['1月1日から「1日5万発勝負」が始まります。全員同じ5万発で、その日の収支を競います。残りの玉は画面に出ます'] },
   { v: 'ly3.7', d: '2026-12-30', items: ['回転率の表示をなくしました。どの台が回るかは、打って探してください'] },
   { v: 'ly3.5', d: '2026-12-28', items: ['初当たりに、めったに見られない演出を追加'] },
   { v: 'ly3.1', d: '2026-12-26', items: ['上の帯とボタンの並びを3台でそろえました（ホールへは左上から）', 'ハンドルと1回転をひとつにまとめました（タップで1回転・長押しで連続）'] },
@@ -485,6 +486,7 @@ function drawHistMini() { $('histMini').innerHTML = histRows(R.data.hist.slice(0
 // =========================================================================
 function useBall() {
   const cost = SPEC.BALLS_PER_1K / rotNow();
+  if (window.KA && KA.daySpend) KA.daySpend(cost, G.balls, G.invest);      // 5万発勝負（玉を減らす前に）
   if (G.balls < cost) { G.invest += 1000; G.balls += SPEC.BALLS_PER_1K; R.add('invest', 1000); }
   G.balls -= cost; R.add('used', cost);
   if (!testMode) RateEngine.onSpent(cost);
