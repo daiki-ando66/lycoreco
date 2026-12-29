@@ -9,10 +9,12 @@
 //       上乗せ潜伏（JUDGE で 3000 に見せて、次の右打ちで 1/25 の発覚抽選）・告知カスタム・リゼロの音（少し変えたもの）
 // =========================================================================
 'use strict';
-const APP_VERSION = 'ly3.6';
+const APP_VERSION = 'ly3.8';
 const S = LySpec, SPEC = S.SPEC;
 const TITLES = [[0, '店長'], [5000, 'ミズキ'], [10000, 'クルミ'], [20000, 'たきな'], [30000, '千束'], [50000, '平和と混沌のバランスを取り戻す者']];
 const CHANGELOG = [
+  { v: 'ly3.8', d: '2026-12-30', items: ['1月1日から「1日5万発勝負」が始まります。全員同じ5万発で、その日の収支を競います。残りの玉は画面に出ます'] },
+  { v: 'ly3.7', d: '2026-12-30', items: ['回転率は、台の画面の数字パネルの上に出るようになりました（今日その台で自分が打った分の実測）'] },
   { v: 'ly3.5', d: '2026-12-28', items: ['初当たりに、めったに見られない演出を追加'] },
   { v: 'ly3.1', d: '2026-12-26', items: ['上の帯とボタンの並びを3台でそろえました（ホールへは左上から）', 'ハンドルと1回転をひとつにまとめました（タップで1回転・長押しで連続）'] },
   { v: 'ly3.0', d: '2026-12-21', items: ['虹の背景のときは役物も虹に光るように', '「4人集合」「目のアップ」で役物が下りる位置を帯のまん中にそろえ、「右を狙え」の千束の文字が見えないように', '長押しで文字や画像が選択されないように', 'RUSHの「LAST」が出ても、まだ当たることがあるように（最後の1回転の当たり・「実は当たり」でもLASTが出ます）', 'ホールの「みんなの履歴」に、当たり・RUSHが出るように', '日付が変わっても総回転が0に戻らないことがあったのを直しました'] },
@@ -216,9 +218,12 @@ const RateEngine = (() => {
     const t = jst(), key = `${t.y}${t.m}${t.d}`; if (key === dayKey) return; dayKey = key;
     const r = rng(hash(`${R.data.pid}:${key}`)), wide = r() < 0.06;
     base = clamp(CENTER + gauss(r) * (wide ? 3.4 : 1.4) + bonusOf(t)); cur = base; acc = 0;
-    try { const hb = window.KA && KA.unit ? KA.rateBase() : null; if (hb != null && Number.isFinite(+hb)) { base = Math.min(MAX, Math.max(MIN, +hb)); cur = base; } } catch (e) {}   // ly1.8：ホールの台番号×日付で決まる元の値
+    try { const hb = window.KA && KA.unit ? KA.rateBase() : null; if (hb != null && Number.isFinite(+hb)) { base = Math.min(MAX, Math.max(MIN, +hb)); cur = base; } } catch (e) {}
+    const w = hallWobble(); if (w != null) cur = w;   // ly3.7：最初の1,000円から揺らす（元の値がそのまま見えないように）
+    // ly1.8：ホールの台番号×日付で決まる元の値
   }
-  function onSpent(balls) { newDay(); acc += balls; while (acc >= 250) { acc -= 250; cur = clamp(base + (cur - base) * 0.55 + gauss(Math.random) * 1.0); } return cur; }
+  function hallWobble() { try { return window.KA && KA.unit && KA.rateWobble ? KA.rateWobble(base) : null; } catch (e) { return null; } }   // ly3.7：2027/1/1から、揺れは共通部品で決める
+  function onSpent(balls) { newDay(); acc += balls; while (acc >= 250) { acc -= 250; const w = hallWobble(); cur = w != null ? w : clamp(base + (cur - base) * 0.55 + gauss(Math.random) * 1.0); } return cur; }
   return { onSpent, get current() { newDay(); return cur; } };
 })();
 function rotNow() { return RateEngine.current; }   // ly1.8：回転率の設定（固定）はなくした。1日の中の揺れは今までどおり
@@ -481,6 +486,7 @@ function drawHistMini() { $('histMini').innerHTML = histRows(R.data.hist.slice(0
 // =========================================================================
 function useBall() {
   const cost = SPEC.BALLS_PER_1K / rotNow();
+  if (window.KA && KA.daySpend) KA.daySpend(cost, G.balls, G.invest);      // 5万発勝負（玉を減らす前に）
   if (G.balls < cost) { G.invest += 1000; G.balls += SPEC.BALLS_PER_1K; R.add('invest', 1000); }
   G.balls -= cost; R.add('used', cost);
   if (!testMode) RateEngine.onSpent(cost);
@@ -2033,8 +2039,8 @@ const DataView = (() => {
     $('dataTitle').textContent = group === 'my' ? '💰 マイデータ' : '📊 台データ';
     // ly2.6：台データのいちばん上に「今日のこの台」（この端末で今日打った分。テスト中は出さない）
     //   ly2.7：ホールの台なら、その台番号の分だけ（台ごとに回転率が違うため）。ホールなしで開いた時はリコリコ全体
-    if (group === 'unit' && !R.test) { const no = window.KA && KA.unit, d = (no && R.unitDay(no)) || R.today(), rate = d.used > 0 ? (d.spins / (d.used / 250)).toFixed(1) : '-';
-      $('unitBar').innerHTML = `<div class="ubH">🎰 今日の${no ? ` ${no}番台` : 'リコリコ'}（あなたが打った分）</div><div><i>回転率</i><b class="num">${rate}</b><small>${rate === '-' ? '' : '回/1k'}</small></div><div><i>総回転</i><b class="num">${fmt(d.spins || 0)}</b></div><div><i>大当たり</i><b class="num">${fmt(d.hits || 0)}</b><small>回</small></div><div><i>今のハマり</i><b class="num">${fmt(G.cur || 0)}</b></div>`; }
+    if (group === 'unit' && !R.test) { const no = window.KA && KA.unit, d = (no && R.unitDay(no)) || R.today();
+      $('unitBar').innerHTML = `<div class="ubH">🎰 今日の${no ? ` ${no}番台` : 'リコリコ'}（あなたが打った分）</div><div><i>総回転</i><b class="num">${fmt(d.spins || 0)}</b></div><div><i>大当たり</i><b class="num">${fmt(d.hits || 0)}</b><small>回</small></div><div><i>今のハマり</i><b class="num">${fmt(G.cur || 0)}</b></div>`; }
     else $('unitBar').innerHTML = '';
     document.querySelectorAll('#dataTabs button').forEach(b => { b.classList.toggle('gHide', (b.dataset.g || 'unit') !== group); b.classList.toggle('on', b.dataset.tab === tab); });
     if (tab === 'hall' && window.KA && KA.unit) { $('dataBody').innerHTML = '<div id="kaPane"></div>'; KA.mountHallPane($('kaPane')); return; }   // ly1.8
