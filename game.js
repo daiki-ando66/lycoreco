@@ -1187,7 +1187,8 @@ async function rushEnd() {
   G.maxChain = Math.max(G.maxChain || 0, RS.bonus); G.maxOne = Math.max(G.maxOne || 0, total);
   R.add('disp', total); R.add('bonus', RS.bonus); R.add('modeB', RS.reachedB); R.add('udN', RS.udN); R.max('udMax', RS.udBest);
   R.pushRush({ total, bonus: RS.bonus, b: RS.reachedB, ud: RS.udBest, k: h.k, hist: RS.hist.map(x => x.label).join(' ') });
-  hallCall('rushDone', total, RS.bonus, RS.udN);   // ly1.8：みんなのデータ・リコリコのランキング（ly1.9：hall-link.js）
+  const hl = RS.hist.map(x => String(x.label));
+  hallCall('rushDone', total, RS.bonus, RS.udN, [RS.udN, hl.reduce((a, t) => a + (/^UD /.test(t) ? +t.replace(/\D/g, '') : 0), 0), RS.udBest, hl.filter(t => t === '3000').length, hl.filter(t => t === '750').length]);   // ly1.8：みんなのデータ・リコリコのランキング（ly1.9：hall-link.js）
   R.pushHist({ spin: firstGap, kind: KIND[h.k] + '→RUSH', rush: true, ud: RS.udN > 0, chain: RS.bonus, disp: total, net: rushGainSum });
   R.pushLog(`RUSH終了　TOTAL ${fmt(total)}（${RS.bonus}連）`, total >= 10000 ? 'pos' : '');
   afterChange(true); R.flush(); drawHistMini();
