@@ -211,9 +211,9 @@
   .modal.open { display:flex; }
   @media (min-width:560px) { .modal { align-items:center; } }
   .sheet { width:min(500px,100%); max-height:88vh; overflow:auto; border-radius:20px; padding:14px 12px 16px; background:linear-gradient(180deg,#121f4c,#0a1232); border:2px solid var(--line2); box-shadow:0 10px 40px rgba(0,0,0,.7); }
-  .sheetHead { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+  .sheetHead { position:sticky; top:-14px; z-index:20; display:flex; justify-content:space-between; align-items:center; margin:-14px -12px 10px; padding:9px 12px; background:#121f4c; border-bottom:1px solid var(--line); }      /* スクロールしても ✕ がいつも見えるように、上に貼り付ける */
   .sheetHead h3 { margin:0; font-size:16px; font-weight:900; }
-  .x { width:34px; height:34px; border-radius:50%; border:1px solid var(--line2); background:#0b1534; color:#fff; font-weight:900; }
+  .x { width:42px; height:42px; font-size:18px; border-radius:50%; border:1px solid var(--line2); background:#0b1534; color:#fff; font-weight:900; }
   .tabs { display:flex; gap:5px; margin-bottom:10px; }
   .tabs button { flex:1; padding:8px 4px; border-radius:12px; font-size:12px; font-weight:900; color:#b9c6ff; border:1px solid var(--line); background:#0b1534; }
   .tabs button.gHide { display:none; }
@@ -744,7 +744,7 @@
 <div id="toast"></div>
 
 <!-- ly1.8：KingAndoサウザンドの共通部品（ホールの財布・回転率・生涯収支）。読めなかったときは今までどおり単体で動く -->
-<script src="/common/kingando.js?v=21"></script>
+<script src="/common/kingando.js?v=23"></script>
 <script>if (window.KA) KA.enter('lycoreco');</script>
 <script src="spec.js?v=21"></script>
 <script src="studio.js?v=20"></script>
