@@ -69,7 +69,7 @@ const Hall = (() => {
     if (test()) return;
     try { R.max('mc', n0(chains)); } catch (e) {}   // ly2.0：最大連チャン（ホールなしでも残す）
     if (!on) return;
-    KA.track('rush', total, { chains: n0(chains), ud: n0(udN), d });   // d：5万発勝負の一撃王の内訳（UD回数・合計・最大・3000・750。kingando.js の rushDet と順番をそろえる）  // ly3.0：みんなの履歴にも（KA側で送る）
+    KA.track('rush', total, { chains: n0(chains), ud: n0(udN), d });   // d：10万円勝負の一撃王の内訳（UD回数・合計・最大・3000・750。kingando.js の rushDet と順番をそろえる）  // ly3.0：みんなの履歴にも（KA側で送る）
     if (!onlineOn() || !(total > 0)) return;
     const id = 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
     const o = onl(); o.outbox.push({ id, p: { disp: n0(total), chains: Math.max(1, n0(chains)), n6000: n0(udN), ts: Date.now(), no: KA.unit } }); o.outbox = o.outbox.slice(-60);
