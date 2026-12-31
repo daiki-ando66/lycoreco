@@ -2310,7 +2310,8 @@ function showUpdate() {
   openModal('mUpd');
 }
 $('bUpd').addEventListener('click', () => { closeModal($('mSet')); showUpdate(); });
-try { const k = 'lycoreco:seenVer'; const v = CHANGELOG[0].v; if (localStorage.getItem(k) !== v) { localStorage.setItem(k, v); setTimeout(showUpdate, 900); } } catch (e) {}
+// 自動で出すのは、大きな更新の時だけ（その行に big: 1 を付ける）。小さい直しは書かなくてよい
+try { const k = 'lycoreco:seenVer'; const v = CHANGELOG[0].v; if (CHANGELOG[0].big && localStorage.getItem(k) !== v) { localStorage.setItem(k, v); setTimeout(showUpdate, 900); } } catch (e) {}
 (() => {
   const parse = (v) => String(v).replace(/^ly/, '').split('.').map(n => +n || 0);
   const newer = (a, b) => { const x = parse(a), y = parse(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
